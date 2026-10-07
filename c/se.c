@@ -25,6 +25,7 @@ unsigned int se_prof[SE_NPROF];
 static float win[SE_N];                 /* sqrt periodic Hann                    */
 static float tw_c[SE_N / 2], tw_s[SE_N / 2];
 static int   tables_ready = 0;
+static void make_wavelet_tables(void);
 
 static void make_tables(void)
 {
@@ -35,6 +36,7 @@ static void make_tables(void)
         tw_c[n] = cosf(2.0f * PI_F * (float)n / (float)SE_N);
         tw_s[n] = sinf(2.0f * PI_F * (float)n / (float)SE_N);
     }
+    make_wavelet_tables();
     tables_ready = 1;
 }
 
@@ -159,31 +161,64 @@ static void ss_frame(se_state *s, const float *re, const float *im, const float 
 /* ------------------------------------------------------------------------------------- */
 /* periodized sym10 DWT; synthesis is the transpose of analysis (orthogonal wavelet)       */
 /* ------------------------------------------------------------------------------------- */
-static void dwt_level(const float *x, int n, float *a, float *d)
+/* Polyphase form with periodically extended buffers: no modulo in any inner loop.
+ * Analysis:  a[k] = sum_j lo[j] x[(2k + L/2 - j) mod n] = sum_i lor[i] xe[2k + i],
+ *            lor[i] = lo[L-1-i], xe[v] = x[(v - (L/2-1)) mod n].
+ * Synthesis (transpose): x[2q+p] = sum_t lo[2t+p] ae[q+p+t] + hi[2t+p] de[q+p+t],
+ *            ae[v] = a[(v - L/4) mod h]. Needs L divisible by 4 (sym10: L = 20). */
+#if WAV_LEN % 4 != 0
+#error "polyphase DWT assumes WAV_LEN divisible by 4"
+#endif
+#define XOFF (WAV_LEN / 2 - 1)
+#define AOFF (WAV_LEN / 4)
+
+static float lor[WAV_LEN], hir[WAV_LEN];
+static float lo_ph[2][WAV_LEN / 2], hi_ph[2][WAV_LEN / 2];
+
+static void make_wavelet_tables(void)
 {
-    int k, j, h = n / 2;
+    int i;
+    for (i = 0; i < WAV_LEN; i++) {
+        lor[i] = wav_lo[WAV_LEN - 1 - i];
+        hir[i] = wav_hi[WAV_LEN - 1 - i];
+        lo_ph[i & 1][i >> 1] = wav_lo[i];
+        hi_ph[i & 1][i >> 1] = wav_hi[i];
+    }
+}
+
+static void dwt_level(const float *restrict x, int n, float *restrict a, float *restrict d)
+{
+    float xe[SE_N + WAV_LEN];
+    int k, i, h = n / 2;
+    memcpy(xe, x + n - XOFF, XOFF * sizeof(float));
+    memcpy(xe + XOFF, x, (size_t)n * sizeof(float));
+    memcpy(xe + XOFF + n, x, (WAV_LEN - 2 - XOFF) * sizeof(float));
     for (k = 0; k < h; k++) {
+        const float *restrict v = xe + 2 * k;
         float sa = 0.0f, sd = 0.0f;
-        for (j = 0; j < WAV_LEN; j++) {
-            int idx = (2 * k + WAV_LEN / 2 - j) % n;
-            if (idx < 0) idx += n;
-            sa += wav_lo[j] * x[idx];
-            sd += wav_hi[j] * x[idx];
-        }
+        for (i = 0; i < WAV_LEN; i++) { sa += lor[i] * v[i]; sd += hir[i] * v[i]; }
         a[k] = sa; d[k] = sd;
     }
 }
 
-static void idwt_level(const float *a, const float *d, int n, float *x)
+static void idwt_level(const float *restrict a, const float *restrict d, int n, float *restrict x)
 {
-    int k, j, h = n / 2;
-    memset(x, 0, (size_t)n * sizeof *x);
-    for (k = 0; k < h; k++)
-        for (j = 0; j < WAV_LEN; j++) {
-            int idx = (2 * k + WAV_LEN / 2 - j) % n;
-            if (idx < 0) idx += n;
-            x[idx] += wav_lo[j] * a[k] + wav_hi[j] * d[k];
+    float ae[SE_N / 2 + WAV_LEN / 2], de[SE_N / 2 + WAV_LEN / 2];
+    int q, t, h = n / 2;
+    memcpy(ae, a + h - AOFF, AOFF * sizeof(float));
+    memcpy(ae + AOFF, a, (size_t)h * sizeof(float));
+    memcpy(ae + AOFF + h, a, AOFF * sizeof(float));
+    memcpy(de, d + h - AOFF, AOFF * sizeof(float));
+    memcpy(de + AOFF, d, (size_t)h * sizeof(float));
+    memcpy(de + AOFF + h, d, AOFF * sizeof(float));
+    for (q = 0; q < h; q++) {
+        float se = 0.0f, so = 0.0f;
+        for (t = 0; t < WAV_LEN / 2; t++) {
+            se += lo_ph[0][t] * ae[q + t]     + hi_ph[0][t] * de[q + t];
+            so += lo_ph[1][t] * ae[q + 1 + t] + hi_ph[1][t] * de[q + 1 + t];
         }
+        x[2 * q] = se; x[2 * q + 1] = so;
+    }
 }
 
 static int cmp_float(const void *a, const void *b)
