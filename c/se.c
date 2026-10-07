@@ -9,6 +9,19 @@
 
 #define PI_F 3.14159265358979f
 
+/* Per-block cycle counts of the last se_process() call (SE_PROFILE builds on the C6748 only). */
+#if defined(SE_PROFILE) && defined(_TMS320C6X)
+#include <c6x.h>
+unsigned int se_prof[SE_NPROF];
+static unsigned int prof_t;
+#define PROF_START()  (prof_t = TSCL)
+#define PROF_MARK(b)  do { unsigned int t_ = TSCL; se_prof[b] = t_ - prof_t; prof_t = t_; } while (0)
+#else
+unsigned int se_prof[SE_NPROF];
+#define PROF_START()  ((void)0)
+#define PROF_MARK(b)  ((void)0)
+#endif
+
 static float win[SE_N];                 /* sqrt periodic Hann                    */
 static float tw_c[SE_N / 2], tw_s[SE_N / 2];
 static int   tables_ready = 0;
@@ -81,7 +94,7 @@ void se_fft(float *re, float *im, int n, int inverse)
 /* ------------------------------------------------------------------------------------- */
 /* improved spectral subtraction, eqs. (20)-(29), one frame                               */
 /* ------------------------------------------------------------------------------------- */
-static void ss_frame(se_state *s, const float *mag, float *out_mag)
+static void ss_frame(se_state *s, const float *re, const float *im, const float *mag, float *out_mag)
 {
     const se_params *p = &s->p;
     float E = 0.0f, En = 0.0f;
@@ -119,8 +132,27 @@ static void ss_frame(se_state *s, const float *mag, float *out_mag)
         eps = p->eps_rel * nmin;
         pre = mag[k] - p->alpha * nmin;                                /* eq. (24) */
         if (pre < eps) pre = eps;
+#ifdef SE_LITERAL
+        {   /* eqs. (25)-(29) exactly as published: complex residual, K iterations */
+            float ur = 1.0f, ui = 0.0f, xr, xi, a = p->alpha;
+            int it;
+            if (mag[k] > 0.0f) { ur = re[k] / mag[k]; ui = im[k] / mag[k]; }
+            xr = pre * ur; xi = pre * ui;                              /* eq. (25) */
+            for (it = 0; it < p->iters; it++) {
+                float rr, ri, rm;
+                a *= p->gamma;                                         /* eq. (26) */
+                rr = re[k] - xr; ri = im[k] - xi;                      /* eq. (27) */
+                rm = sqrtf(rr * rr + ri * ri) - a * nmin;              /* eq. (28) */
+                if (rm < eps) rm = eps;
+                xr += rm * ur; xi += rm * ui;                          /* eq. (29) */
+            }
+            out_mag[k] = sqrtf(xr * xr + xi * xi);
+        }
+#else
+        (void)re; (void)im;
         /* eqs. (26)-(29) in closed form: each iteration adds exactly eps (Finding 1) */
         out_mag[k] = pre + (float)p->iters * eps;
+#endif
     }
 }
 
@@ -176,6 +208,7 @@ static float soft(float x, float t)
     return x > 0.0f ? m : -m;
 }
 
+#ifndef SE_LITERAL
 /* DWT-AT of [1] in the coefficient-domain closed form (Findings 2 and 3). */
 static void shrink_band(float *D, int m, int nframe, const se_params *p)
 {
@@ -194,7 +227,76 @@ static void shrink_band(float *D, int m, int nframe, const se_params *p)
         D[i] = Dh + soft(D[i] - Dh, tau);                                         /* eqs. (14)-(17) */
     }
 }
+#endif
 
+#ifdef SE_LITERAL
+/* eqs. (8)-(11) as published: magnitude, phase via atan2, soft threshold, back to cartesian */
+static float soft_phase(float x, float t)
+{
+    float m = fabsf(x) - t, ph = atan2f(0.0f, x);
+    if (m < 0.0f) m = 0.0f;
+    return m * cosf(ph);
+}
+
+/* eq. (12): 1-D bilateral filter, radius 2, periodic edges (same constants as model/hybrid.py) */
+static void bilateral(float *a, int n, float sig_r)
+{
+    float out[SE_N / 4], den = 2.0f * sig_r * sig_r + 1e-30f;
+    int i, o;
+    for (i = 0; i < n; i++) {
+        float num = 0.0f, wsum = 0.0f;
+        for (o = -2; o <= 2; o++) {
+            float v = a[(i + o + n) % n], dv = v - a[i];
+            float w = expf(-(float)(o * o) / 2.0f) * expf(-dv * dv / den);
+            num += w * v; wsum += w;
+        }
+        out[i] = num / wsum;
+    }
+    memcpy(a, out, (size_t)n * sizeof *a);
+}
+
+static void shrink_literal(float *D, int m, int nframe, const se_params *p, float *tau_out)
+{
+    float tau = median_abs(D, m) / 0.6745f * sqrtf(2.0f * logf((float)nframe));
+    float T = tau, mean = 0.0f, var = 0.0f;
+    int i;
+    if (p->var_adjust) {
+        for (i = 0; i < m; i++) mean += D[i];
+        mean /= (float)m;
+        for (i = 0; i < m; i++) var += (D[i] - mean) * (D[i] - mean);
+        T = tau * sqrtf(var / (float)m);
+    }
+    for (i = 0; i < m; i++) {
+        float Db = soft(D[i], p->l1_alpha * tau) / (1.0f + p->l2_beta);   /* eq. (4) */
+        D[i] = soft_phase(Db, T);                                          /* eqs. (8)-(11) */
+    }
+    *tau_out = tau;
+}
+
+/* the whole DWT stage of [1] as published: two DWT/IDWT pairs, bilateral filter, fusion */
+void se_dwt_denoise(float *y, int n, const se_params *p)
+{
+    float a1[SE_N / 2], d1[SE_N / 2], a2[SE_N / 4], d2[SE_N / 4];
+    float xd[SE_N], r[SE_N], t1, t2, sig1;
+    int i;
+    dwt_level(y, n, a1, d1);
+    dwt_level(a1, n / 2, a2, d2);
+    sig1 = median_abs(d1, n / 2) / 0.6745f;
+    shrink_literal(d2, n / 4, n, p, &t2);
+    shrink_literal(d1, n / 2, n, p, &t1);
+    bilateral(a2, n / 4, 2.0f * sig1);                                    /* eq. (12) */
+    idwt_level(a2, d2, n / 2, a1);
+    idwt_level(a1, d1, n, xd);                                            /* eq. (13) */
+    for (i = 0; i < n; i++) r[i] = y[i] - xd[i];                          /* eq. (14) */
+    dwt_level(r, n, a1, d1);
+    dwt_level(a1, n / 2, a2, d2);
+    for (i = 0; i < n / 4; i++) d2[i] = soft_phase(d2[i], t2);            /* eq. (15) */
+    for (i = 0; i < n / 2; i++) d1[i] = soft_phase(d1[i], t1);
+    idwt_level(a2, d2, n / 2, a1);                                        /* eq. (16) */
+    idwt_level(a1, d1, n, r);
+    for (i = 0; i < n; i++) y[i] = xd[i] + r[i];                          /* eq. (17) */
+}
+#else
 void se_dwt_denoise(float *y, int n, const se_params *p)
 {
     float a1[SE_N / 2], d1[SE_N / 2], a2[SE_N / 4], d2[SE_N / 4];
@@ -205,6 +307,7 @@ void se_dwt_denoise(float *y, int n, const se_params *p)
     idwt_level(a2, d2, n / 2, a1);        /* approximation band passes unchanged */
     idwt_level(a1, d1, n, y);
 }
+#endif
 
 /* ------------------------------------------------------------------------------------- */
 /* one hop                                                                                */
@@ -214,12 +317,14 @@ void se_process(se_state *s, const float *in, float *out)
     float re[SE_N], im[SE_N], mag[SE_K];
     int k, n, use_ss = (s->mode == SE_SS || s->mode == SE_HYBRID);
 
+    PROF_START();
     memmove(s->inbuf, s->inbuf + SE_M, (SE_N - SE_M) * sizeof(float));
     memcpy(s->inbuf + SE_N - SE_M, in, SE_M * sizeof(float));
 
     for (n = 0; n < SE_N; n++) { re[n] = s->inbuf[n] * win[n]; im[n] = 0.0f; }
     se_fft(re, im, SE_N, 0);
     for (k = 0; k < SE_K; k++) mag[k] = sqrtf(re[k] * re[k] + im[k] * im[k]);
+    PROF_MARK(SE_PROF_FFT);
 
     /* push the new frame into the 3-frame look-ahead ring: slot 2 = newest */
     memmove(s->re[0], s->re[1], 2 * sizeof s->re[0]);
@@ -227,9 +332,10 @@ void se_process(se_state *s, const float *in, float *out)
     memmove(s->mag[0], s->mag[1], 2 * sizeof s->mag[0]);
     memcpy(s->re[2], re, sizeof s->re[2]);
     memcpy(s->im[2], im, sizeof s->im[2]);
-    if (use_ss) ss_frame(s, mag, s->mag[2]);
+    if (use_ss) ss_frame(s, re, im, mag, s->mag[2]);
     else        memcpy(s->mag[2], mag, sizeof s->mag[2]);
     if (s->have < 3) s->have++;
+    PROF_MARK(SE_PROF_SS);
 
     if (s->have >= 2) {                   /* process the middle frame, slot 1 */
         int first = (s->have == 3) ? 0 : 1;
@@ -248,11 +354,16 @@ void se_process(se_state *s, const float *in, float *out)
         for (k = SE_K; k < SE_N; k++) { re[k] = re[SE_N - k]; im[k] = -im[SE_N - k]; }
         im[0] = 0.0f; im[SE_N / 2] = 0.0f;   /* numpy irfft ignores these imaginary parts */
         se_fft(re, im, SE_N, 1);
+        PROF_MARK(SE_PROF_SYN);
         if (s->mode == SE_DWT || s->mode == SE_HYBRID) se_dwt_denoise(re, SE_N, &s->p);
+        PROF_MARK(SE_PROF_DWT);
         for (n = 0; n < SE_N; n++) s->ola[n] += re[n] * win[n];
+    } else {
+        PROF_MARK(SE_PROF_SYN); PROF_MARK(SE_PROF_DWT);
     }
 
     memcpy(out, s->ola, SE_M * sizeof(float));
     memmove(s->ola, s->ola + SE_M, (SE_N - SE_M) * sizeof(float));
     memset(s->ola + SE_N - SE_M, 0, SE_M * sizeof(float));
+    PROF_MARK(SE_PROF_OLA);
 }

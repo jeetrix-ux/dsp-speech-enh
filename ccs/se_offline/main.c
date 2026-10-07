@@ -22,6 +22,10 @@
 
 static se_state st;
 static unsigned int cyc[MAX_HOPS];
+#ifdef SE_PROFILE
+static unsigned int blk[SE_NPROF][MAX_HOPS];      /* per-block cycles */
+static const char *blk_name[SE_NPROF] = { "window+FFT", "VAD+noise+SS", "smooth+IFFT", "DWT stage", "OLA" };
+#endif
 
 static inline unsigned long long tsc(void) { return _itoll(TSCH, TSCL); }
 
@@ -30,6 +34,14 @@ static int cmp_u(const void *a, const void *b)
     unsigned int x = *(const unsigned int *)a, y = *(const unsigned int *)b;
     return (x > y) - (x < y);
 }
+
+#ifdef SE_PROFILE
+static unsigned int median_u(unsigned int *v, long n)
+{
+    qsort(v, (size_t)n, sizeof v[0], cmp_u);
+    return v[n / 2];
+}
+#endif
 
 static void synth_hop(float *x, long hop)
 {
@@ -70,6 +82,12 @@ static void run(se_mode mode, const char *name)
         t0 = tsc();
         se_process(&st, in, out);
         t1 = tsc();
+#ifdef SE_PROFILE
+        {
+            int b;
+            for (b = 0; b < SE_NPROF; b++) blk[b][hops] = se_prof[b];
+        }
+#endif
         cyc[hops++] = (unsigned int)(t1 - t0);
         if (fo) fwrite(out, sizeof(float), SE_M, fo);
     }
@@ -84,13 +102,24 @@ static void run(se_mode mode, const char *name)
         printf("%-7s hops=%4ld  first=%7u  median=%7u  max=%7u cycles  "
                "= %6.1f us median, %5.2f %% of the 16 ms budget\n",
                name, hops, first, med, mx, med / 456.0, 100.0 * med / (456.0e6 * 0.016));
+#ifdef SE_PROFILE
+        {
+            int b;
+            for (b = 0; b < SE_NPROF; b++)
+                printf("        %-13s median %7u cycles\n", blk_name[b], median_u(blk[b] + 2, hops - 2));
+        }
+#endif
     }
 }
 
 int main(void)
 {
     TSCL = 0;                         /* any write starts the counter */
-    printf("Hybrid SS-DWT enhancer, C6748 @ 456 MHz, N=%d, hop=%d\n", SE_N, SE_M);
+#ifdef SE_LITERAL
+    printf("Hybrid SS-DWT enhancer, LITERAL equations of [1], C6748 @ 456 MHz, N=%d, hop=%d\n", SE_N, SE_M);
+#else
+    printf("Hybrid SS-DWT enhancer, simplified (Findings 1-3), C6748 @ 456 MHz, N=%d, hop=%d\n", SE_N, SE_M);
+#endif
     run(SE_BYPASS, "bypass");
     run(SE_SS, "ss");
     run(SE_DWT, "dwt");

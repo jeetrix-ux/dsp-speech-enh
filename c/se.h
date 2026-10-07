@@ -48,6 +48,10 @@ void se_default_params(se_params *p);
 void se_init(se_state *s, se_mode mode, const se_params *p);
 void se_process(se_state *s, const float *in, float *out);
 
+/* per-block cycles of the last se_process() call; filled only in SE_PROFILE builds on the C6748 */
+enum { SE_PROF_FFT, SE_PROF_SS, SE_PROF_SYN, SE_PROF_DWT, SE_PROF_OLA, SE_NPROF };
+extern unsigned int se_prof[SE_NPROF];
+
 /* exposed for unit tests and profiling */
 void se_fft(float *re, float *im, int n, int inverse);
 void se_dwt_denoise(float *y, int n, const se_params *p);

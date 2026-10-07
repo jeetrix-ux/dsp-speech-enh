@@ -7,9 +7,11 @@
     outputFormat="ELF"
     launchWizard="false"
     linkerCommandFile="C6748_se.cmd"
-    compilerBuildOptions="-mv6740 -O3 --c99 -g --define=c6748 -I${PROJECT_ROOT} -I${SE_ROOT}/c"
+    compilerBuildOptions="-mv6740 -O3 --c99 -g --define=c6748 --define=SE_PROFILE -I${PROJECT_ROOT} -I${SE_ROOT}/c"
     linkerBuildOptions="-llibc.a -m${ProjName}.map --heap_size=0x8000 --stack_size=0x4000"
     description="Hybrid SS-DWT speech enhancer, offline mode with cycle profiling">
+    <configuration name="Debug" compilerBuildOptions="" linkerBuildOptions=""/>
+    <configuration name="Literal" compilerBuildOptions="--define=SE_LITERAL" linkerBuildOptions=""/>
     <pathVariable name="SE_ROOT" path="../.." scope="project"/>
     <file path="main.c" openOnCreation="true"/>
     <file path="C6748_se.cmd"/>
