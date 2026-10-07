@@ -5,7 +5,7 @@
  *      Phone into LINE IN, headphones on HP OUT: you should hear the phone. If not, check
  *      g_init_rc (a negative value = the codec register write that failed over I2C).
  *   2. la_raw = 0, g_mode = 0 (bypass): the full hop path with no processing, 32 ms later.
- *   3. g_mode = 1 (SS), 3 (hybrid), 2 (DWT only). Changes take effect on the next hop.
+ *   3. g_mode = 1 (SS), 3 (hybrid), 2 (DWT only), 4 (SNR-gated hybrid). Takes effect next hop.
  *
  * Nothing prints while audio runs (CIO halts the CPU). Watch these in the Expressions window:
  *   g_cyc_last, g_cyc_max, g_cyc_avg  cycles per se_process() call (budget 7,296,000 = 16 ms)

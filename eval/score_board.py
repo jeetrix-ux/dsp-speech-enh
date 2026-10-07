@@ -13,7 +13,7 @@ c, fs = load(clean_path(k)); x, _ = load(noisy_path(noise, snr, k))
 DELAY = 256                                   # SE_DELAY in c/se.h
 exe = os.path.join(ROOT, "c", "host", "se_host.exe")
 print(f"sp{k:02d} {noise} {snr} dB")
-for m in ("bypass", "ss", "dwt", "hybrid"):
+for m in ("bypass", "ss", "dwt", "hybrid", "gated"):
     f = os.path.join(d, f"out_{m}.f32")
     if not os.path.exists(f):
         print(f"{m:7s} missing"); continue

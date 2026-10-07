@@ -16,13 +16,16 @@
 #define SE_SUBWIN 12               /* minimum-statistics sub-window, frames */
 #define SE_NSUB   4                /* sub-windows in the sliding minimum    */
 
-typedef enum { SE_BYPASS = 0, SE_SS = 1, SE_DWT = 2, SE_HYBRID = 3 } se_mode;
+/* SE_GATED (our extension): hybrid whose DWT stage runs only while the estimated input SNR is
+   below gate_db (model/hybrid.py method "gated") */
+typedef enum { SE_BYPASS = 0, SE_SS = 1, SE_DWT = 2, SE_HYBRID = 3, SE_GATED = 4 } se_mode;
 
 typedef struct {
     float vad_kappa, noise_lambda, alpha, eps_rel, gamma;
     int   init_frames, iters;
     float l1_alpha, l2_beta;
     int   var_adjust;
+    float gate_db, gate_lambda;
 } se_params;
 
 typedef struct {
@@ -40,6 +43,9 @@ typedef struct {
     float re[3][SE_K], im[3][SE_K];    /* noisy spectra   (frames i-1, i, i+1) */
     float mag[3][SE_K];                /* |X_final|                            */
     int   have;                        /* frames seen so far, saturates at 3   */
+    /* SE_GATED */
+    int   gate[3];                     /* per-frame DWT decision, same ring    */
+    float gate_E, gate_N, gate_lin;    /* running powers; 10^(gate_db/10)     */
     /* synthesis */
     float ola[SE_N];
 } se_state;

@@ -1,5 +1,5 @@
 /* PC driver for the enhancer: raw float32 in -> raw float32 out.
-   usage: se_host <bypass|ss|dwt|hybrid> in.f32 out.f32
+   usage: se_host <bypass|ss|dwt|hybrid|gated> in.f32 out.f32
    Appends SE_DELAY zeros of input so the whole signal comes out, then drops the delay. */
 #include <stdio.h>
 #include <stdlib.h>
@@ -15,8 +15,9 @@ int main(int argc, char **argv)
     float *x, *y, blk[SE_M];
     long n, total, i, skip;
 
-    if (argc != 4) { fprintf(stderr, "usage: se_host <bypass|ss|dwt|hybrid> in.f32 out.f32\n"); return 2; }
+    if (argc != 4) { fprintf(stderr, "usage: se_host <bypass|ss|dwt|hybrid|gated> in.f32 out.f32\n"); return 2; }
     mode = !strcmp(argv[1], "ss") ? SE_SS : !strcmp(argv[1], "dwt") ? SE_DWT
+         : !strcmp(argv[1], "gated") ? SE_GATED
          : !strcmp(argv[1], "hybrid") ? SE_HYBRID : SE_BYPASS;
     if (!(fi = fopen(argv[2], "rb"))) { perror(argv[2]); return 1; }
     fseek(fi, 0, SEEK_END); n = ftell(fi) / (long)sizeof(float); fseek(fi, 0, SEEK_SET);

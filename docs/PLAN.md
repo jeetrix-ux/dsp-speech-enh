@@ -4,53 +4,55 @@ Hybrid SS-DWT speech enhancement on the TMS320C6748 (EC1311 mini-project).
 Anchor: Iqbal et al., IEEE Access 13 (2025) 39765-39781, doi:10.1109/ACCESS.2025.3546434.
 Deadline: about 4 Nov 2026. Team of three: A platform, B algorithm in C, C evaluation + paper.
 
-## Status checklist
+## Status checklist (updated 7 Oct)
 
 | | Phase | Dates | Exit test | Status |
 |---|---|---|---|---|
-| P0 | Proposal | 7 Oct | problem statement approved | done, approval pending |
-| P1 | Plain-C model + board bring-up | 8-14 Oct | **M1**: C = Python within 1e-4; LINE IN -> LINE OUT pass-through | C model done; bring-up left |
-| P2 | CCS offline + cycle profiling | 15-21 Oct | **M2**: board = PC C model; per-block cycle table | project builds; board run left |
-| P3 | Live codec + all measurements | 22-28 Oct | **M3**: results table full, code frozen | not started |
-| P4 | Paper + demo | 29 Oct-4 Nov | **M4**: paper submitted, demo ready | not started |
+| P0 | Proposal | 7 Oct | problem statement approved | done; approval pending |
+| P1 | C model + board bring-up | 8-14 Oct | **M1**: C = Python within 1e-4; LINE IN -> LINE OUT works | C side done; **board left** |
+| P2 | Offline board run + cycles | 15-21 Oct | **M2**: board = PC C model; per-block cycle table | code ready; **board left** |
+| P3 | Live codec + all measurements | 22-28 Oct | **M3**: results table full, code frozen | live code written, untested; gated variant done |
+| P4 | Paper + demo | 29 Oct-4 Nov | **M4**: paper submitted, demo ready | draft: intro, related work, method, implementation |
 
-## Done on 7 Oct (P0, part of P1/P2)
+**The critical path is now the board.** Every remaining number in the paper is a board measurement.
+Follow `docs/BOARD_BRINGUP.md`.
 
-- [x] Anchor paper read in full: `refs/Iqbal2025_IEEEAccess_HybridDWT_SS.pdf`
-- [x] Reference model, literal + streaming: `model/hybrid.py`
-- [x] Five findings, three verified numerically (`check_findings`, `eval/quick.py`)
-- [x] PESQ (ITU P.862 C code built with zig, `tools/pesq/pesq.dll`) + STOI harness: `eval/metrics.py`
-- [x] Tuning on sp01-05 only (`eval/tune.py`); held-out evaluation, 1,800 files: `results/prelim_eval.csv`
-- [x] Brief PDF (`docs/brief/`) and slide deck (claude.ai artifact)
-- [x] Plain-C model `c/se.c`: matches Python to <= 2.6e-6 in all four modes, all 360 files of the 12 conditions (`eval/compare_c.py --all`)
-- [x] Compiles with TI cl6x 8.3.12 for C6748; software-pipelining report read
-- [x] CCS project `ccs/se_offline` (projectspec): imports and builds headless with 0 errors
-- [x] Board input/scoring scripts: `eval/make_input.py`, `eval/score_board.py`
+## Done
+
+### P0 (7 Oct)
+- [x] Anchor paper read in full; five findings, three verified to machine precision
+- [x] Python reference (literal + streaming), PESQ (ITU C code) + STOI harness
+- [x] Held-out evaluation on NOIZEUS; brief PDF; slide deck
+
+### P1 / P2 code (7 Oct)
+- [x] Plain-C model, five modes (bypass, ss, dwt, hybrid, gated): within 2.4e-6 of Python on all
+      360 files (`eval/compare_c.py --all`)
+- [x] `SE_LITERAL` build of the published equations: within 3e-7 of the literal Python path
+- [x] Per-block TSC profiling (`SE_PROFILE`): window+FFT / SS / smooth+IFFT / DWT / OLA
+- [x] Optimisation pass, one tag per step so the board can measure each:
+      `opt0-baseline` -> `opt1-dwt` (polyphase DWT, no modulo) -> `opt2-fft` (restrict butterflies)
+      -> `opt3-calls` (RSQRSP square roots, quickselect, no divides). Every per-frame loop now
+      software-pipelines (`paper/tables/swp.tex`).
+- [x] `ccs/se_offline`: CIO file in/out, per-mode and per-block cycles; Debug + Literal configs
+- [x] `ccs/se_live`: bare-metal AIC3106 (I2C) + McASP0 interrupt driver, ping-pong hops, live mode switch
+- [x] Both projects import and build headless in CCS 12.8.1 (`tools/ccs_build.sh`)
+
+### Evaluation (7 Oct)
+- [x] DWT constants re-tuned on sp01-05 (`eval/tune_dwt.py`, pre-declared rule)
+- [x] SNR-gated hybrid (`model/hybrid.py` method `gated`, C mode `SE_GATED`)
+- [x] Paired Wilcoxon tests (`eval/significance.py`). Held-out result: SS +0.33 PESQ (p = 8e-51);
+      hybrid +0.006 STOI at 0 dB (p = 7e-6) but worse at 15 dB; gated keeps the 0 dB gain and stays
+      within 0.005 PESQ of SS elsewhere
+- [x] Paper draft `paper/main.tex` (builds with `tectonic main.tex`); tables from
+      `eval/make_paper_tables.py`
 
 ## Next steps, in order
 
-### P1 (8-14 Oct)
-1. **A:** import `ccs/se_offline/se_offline.projectspec` in CCS (File > Import > CCS Projects),
-   connect the XDS100v3, load, run. Expected console: four lines of cycle counts.
-   First try with no input file (synthetic tone) to prove the board, CIO and TSC work.
-2. **A:** `python eval/make_input.py babble 5 1` -> `C:/se_data/input.f32`; run again;
-   `python eval/score_board.py` must report `max|board-PC C|` below 1e-4 for all four modes.
-3. **A:** LED blink, then AIC3106 + McASP pass-through project (`ccs/se_live`, to write).
-4. **B:** per-block profiling hooks in `se.c` (`SE_PROFILE`), then the optimisation pass:
-   remove `%` from the DWT inner loop (pre-extended buffer), restructure the FFT butterfly
-   (ii = 50 today), DSPLIB `DSPF_sp_fftSPxSP` option, quickselect instead of qsort.
-   Each change re-checked with `eval/compare_c.py`.
-5. **C:** close the SS gap to the classical baseline on segSNR/SI-SDR (tuning split only);
-   SNR-gated hybrid prototype in `model/hybrid.py`; start paper introduction + related work.
-
-### P2 (15-21 Oct)
-6. Literal-vs-simplified cycle comparison (port the literal iteration, bilateral and second
-   DWT pair behind `#ifdef SE_LITERAL`), per-block cycle table, map-file memory numbers.
-
-### P3 (22-28 Oct)
-7. Live mode: McASP interrupt, ping-pong buffers, mode switch (DIP switch or a variable),
-   latency measured with a click. Board outputs for every configuration scored on the PC.
-8. SNR-gated hybrid on the board. Q15 only if ahead.
-
-### P4 (29 Oct-4 Nov)
-9. Six-page IEEE paper; every figure from a script under `eval/`. Demo rehearsal.
+1. **A (now):** `docs/BOARD_BRINGUP.md` sections 1 and 2. Save every console output in `results/board/`.
+2. **A:** run the four `opt*` tags and the Literal config on the board -> cycle table.
+3. **C:** feed board cycles into `paper/tables/cost.tex` (extend `make_paper_tables.py` to read
+   `results/board/*.txt`), write Results/Cost and the Conclusion; add a spectrogram figure
+   (`eval/` script, vector PDF).
+4. **B:** latency measurement in `se_live` (click in, click out, scope or loopback recording);
+   optional W = 0 / N = 128 low-latency variant; Q15 only if ahead.
+5. **All:** demo rehearsal: phone -> LINE IN, headphones, switch `g_mode` live.

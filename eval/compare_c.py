@@ -14,7 +14,7 @@ TAIL = 512          # the last frames see different zero-padding in the two mode
 TOL = 1e-4
 conds = [(n, s) for n in ("babble", "car", "street") for s in (0, 5, 10, 15)] if "--all" in sys.argv else [("babble", 5)]
 p = Params(fast_dwt=False, literal_iter=True) if LIT else Params(fast_dwt=True)
-worst = {m: 0.0 for m in ("bypass", "ss", "dwt", "hybrid")}
+worst = {m: 0.0 for m in ("bypass", "ss", "dwt", "hybrid") + (() if LIT else ("gated",))}
 with tempfile.TemporaryDirectory() as td:
     fin, fout = os.path.join(td, "in.f32"), os.path.join(td, "out.f32")
     for noise, snr in conds:

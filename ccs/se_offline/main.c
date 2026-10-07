@@ -124,6 +124,7 @@ int main(void)
     run(SE_SS, "ss");
     run(SE_DWT, "dwt");
     run(SE_HYBRID, "hybrid");
+    run(SE_GATED, "gated");
     printf("done\n");
     return 0;
 }

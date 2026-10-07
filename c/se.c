@@ -72,6 +72,7 @@ void se_default_params(se_params *p)
     p->vad_kappa = 3.0f;  p->noise_lambda = 0.9f; p->init_frames = 6;
     p->alpha = 2.0f;      p->eps_rel = 0.05f;     p->iters = 2;  p->gamma = 1.2f;
     p->l1_alpha = 0.10f;  p->l2_beta = 0.3f;      p->var_adjust = 1;
+    p->gate_db = 9.0f;    p->gate_lambda = 0.99f;
 }
 
 void se_init(se_state *s, se_mode mode, const se_params *p)
@@ -81,6 +82,7 @@ void se_init(se_state *s, se_mode mode, const se_params *p)
     memset(s, 0, sizeof *s);
     s->p = *p;
     s->mode = mode;
+    s->gate_lin = powf(10.0f, p->gate_db / 10.0f);
     for (k = 0; k < SE_K; k++) s->sub_min[k] = FLT_MAX;
 }
 
@@ -155,11 +157,25 @@ static void ss_frame(se_state *s, const float *re, const float *im, const float 
     int k, j;
 
     for (k = 0; k < SE_K; k++) E += mag[k] * mag[k];                  /* eq. (20) */
+    for (k = 0; k < SE_K; k++) En += nz[k] * nz[k];
+    if (s->mode == SE_GATED) {
+        /* running global power SNR (mean E - mean En) / mean En, before the noise update,
+           exactly as model/hybrid.py; compared in the linear domain (no log10 per frame) */
+        if (s->frame_no == 0) { s->gate_E = E; s->gate_N = En; }
+        else {
+            s->gate_E = p->gate_lambda * s->gate_E + (1.0f - p->gate_lambda) * E;
+            s->gate_N = p->gate_lambda * s->gate_N + (1.0f - p->gate_lambda) * En;
+        }
+        {
+            float num = s->gate_E - s->gate_N;
+            if (num < 1e-20f) num = 1e-20f;
+            s->gate[2] = num < s->gate_lin * (s->gate_N + 1e-20f);
+        }
+    }
     if (s->frame_no < p->init_frames) {
         float w = 1.0f / (float)(s->frame_no + 1);
         for (k = 0; k < SE_K; k++) nz[k] = (1.0f - w) * nz[k] + w * mag[k];
     } else {
-        for (k = 0; k < SE_K; k++) En += nz[k] * nz[k];
         const float lam = p->noise_lambda;
         if (!(E > p->vad_kappa * En))                                  /* eq. (21) */
             for (k = 0; k < SE_K; k++)                                 /* eq. (22) */
@@ -421,7 +437,7 @@ void se_dwt_denoise(float *y, int n, const se_params *p)
 void se_process(se_state *s, const float *in, float *out)
 {
     float re[SE_N], im[SE_N], mag[SE_K];
-    int k, n, use_ss = (s->mode == SE_SS || s->mode == SE_HYBRID);
+    int k, n, use_ss = (s->mode == SE_SS || s->mode == SE_HYBRID || s->mode == SE_GATED);
 
     PROF_START();
     memmove(s->inbuf, s->inbuf + SE_M, (SE_N - SE_M) * sizeof(float));
@@ -436,6 +452,7 @@ void se_process(se_state *s, const float *in, float *out)
     memmove(s->re[0], s->re[1], 2 * sizeof s->re[0]);
     memmove(s->im[0], s->im[1], 2 * sizeof s->im[0]);
     memmove(s->mag[0], s->mag[1], 2 * sizeof s->mag[0]);
+    s->gate[0] = s->gate[1]; s->gate[1] = s->gate[2]; s->gate[2] = 0;
     memcpy(s->re[2], re, sizeof s->re[2]);
     memcpy(s->im[2], im, sizeof s->im[2]);
     if (use_ss) ss_frame(s, re, im, mag, s->mag[2]);
@@ -462,7 +479,8 @@ void se_process(se_state *s, const float *in, float *out)
         im[0] = 0.0f; im[SE_N / 2] = 0.0f;   /* numpy irfft ignores these imaginary parts */
         se_fft(re, im, SE_N, 1);
         PROF_MARK(SE_PROF_SYN);
-        if (s->mode == SE_DWT || s->mode == SE_HYBRID) se_dwt_denoise(re, SE_N, &s->p);
+        if (s->mode == SE_DWT || s->mode == SE_HYBRID || (s->mode == SE_GATED && s->gate[1]))
+            se_dwt_denoise(re, SE_N, &s->p);
         PROF_MARK(SE_PROF_DWT);
         for (n = 0; n < SE_N; n++) s->ola[n] += re[n] * win[n];
     } else {
