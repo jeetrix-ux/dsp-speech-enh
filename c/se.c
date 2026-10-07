@@ -23,7 +23,9 @@ unsigned int se_prof[SE_NPROF];
 #endif
 
 static float win[SE_N];                 /* sqrt periodic Hann                    */
-static float tw_c[SE_N / 2], tw_s[SE_N / 2];
+static float tw_c[SE_N / 2], tw_s[SE_N / 2], tw_sn[SE_N / 2];
+static short swap_a[SE_N / 2], swap_b[SE_N / 2];
+static int   n_swaps;
 static int   tables_ready = 0;
 static void make_wavelet_tables(void);
 
@@ -35,6 +37,12 @@ static void make_tables(void)
     for (n = 0; n < SE_N / 2; n++) {
         tw_c[n] = cosf(2.0f * PI_F * (float)n / (float)SE_N);
         tw_s[n] = sinf(2.0f * PI_F * (float)n / (float)SE_N);
+        tw_sn[n] = -tw_s[n];
+    }
+    for (n = 0; n < SE_N; n++) {             /* bit-reversal swap list */
+        int r = 0, b, v = n;
+        for (b = 1; b < SE_N; b <<= 1) { r = (r << 1) | (v & 1); v >>= 1; }
+        if (n < r) { swap_a[n_swaps] = (short)n; swap_b[n_swaps] = (short)r; n_swaps++; }
     }
     make_wavelet_tables();
     tables_ready = 1;
@@ -61,56 +69,83 @@ void se_init(se_state *s, se_mode mode, const se_params *p)
 /* ------------------------------------------------------------------------------------- */
 /* radix-2 complex FFT, n = SE_N only (twiddles are tabulated for it)                     */
 /* ------------------------------------------------------------------------------------- */
-void se_fft(float *re, float *im, int n, int inverse)
+/* Radix-2 DIT. Each butterfly loop walks one array with two restrict pointers (top, bottom)
+ * at linear indices, so cl6x sees no loop-carried memory dependence: short stages run the
+ * loop over groups (stride len), long stages over butterflies (stride 1). */
+static void bfly_groups(float *restrict tr, float *restrict ti, float *restrict br,
+                        float *restrict bi, int ngroups, int len, float wr, float wi)
 {
-    int i, j, k, len, half, step;
-    for (i = 1, j = 0; i < n; i++) {               /* bit reversal */
-        int bit = n >> 1;
-        for (; j & bit; bit >>= 1) j ^= bit;
-        j ^= bit;
-        if (i < j) {
-            float t = re[i]; re[i] = re[j]; re[j] = t;
-            t = im[i]; im[i] = im[j]; im[j] = t;
-        }
+    int g;
+    for (g = 0; g < ngroups; g++) {
+        int o = g * len;
+        float xr = br[o] * wr - bi[o] * wi, xi = br[o] * wi + bi[o] * wr;
+        br[o] = tr[o] - xr; bi[o] = ti[o] - xi;
+        tr[o] += xr;        ti[o] += xi;
+    }
+}
+
+static void bfly_run(float *restrict tr, float *restrict ti, float *restrict br,
+                     float *restrict bi, int half, int step,
+                     const float *restrict wc, const float *restrict ws)
+{
+    int k;
+    for (k = 0; k < half; k++) {
+        float wr = wc[k * step], wi = ws[k * step];
+        float xr = br[k] * wr - bi[k] * wi, xi = br[k] * wi + bi[k] * wr;
+        br[k] = tr[k] - xr; bi[k] = ti[k] - xi;
+        tr[k] += xr;        ti[k] += xi;
+    }
+}
+
+void se_fft(float *restrict re, float *restrict im, int n, int inverse)
+{
+    const float *ws = inverse ? tw_s : tw_sn;     /* forward uses -sin */
+    int i, k, len, half, step;
+    for (i = 0; i < n_swaps; i++) {               /* tabulated bit reversal */
+        int a = swap_a[i], b = swap_b[i];
+        float t = re[a]; re[a] = re[b]; re[b] = t;
+        t = im[a]; im[a] = im[b]; im[b] = t;
     }
     for (len = 2; len <= n; len <<= 1) {
         half = len >> 1;
         step = n / len;
-        for (i = 0; i < n; i += len) {
-            for (k = 0; k < half; k++) {
-                float wr = tw_c[k * step];
-                float wi = inverse ? tw_s[k * step] : -tw_s[k * step];
-                float xr = re[i + k + half] * wr - im[i + k + half] * wi;
-                float xi = re[i + k + half] * wi + im[i + k + half] * wr;
-                re[i + k + half] = re[i + k] - xr;  im[i + k + half] = im[i + k] - xi;
-                re[i + k] += xr;                    im[i + k] += xi;
-            }
+        if (half < 16) {
+            for (k = 0; k < half; k++)
+                bfly_groups(re + k, im + k, re + k + half, im + k + half,
+                            n / len, len, tw_c[k * step], ws[k * step]);
+        } else {
+            for (i = 0; i < n; i += len)
+                bfly_run(re + i, im + i, re + i + half, im + i + half, half, step, tw_c, ws);
         }
     }
     if (inverse) {
-        float sc = 1.0f / (float)n;
-        for (i = 0; i < n; i++) { re[i] *= sc; im[i] *= sc; }
+        const float sc = 1.0f / (float)n;
+        for (i = 0; i < n; i++) re[i] *= sc;
+        for (i = 0; i < n; i++) im[i] *= sc;
     }
 }
 
 /* ------------------------------------------------------------------------------------- */
 /* improved spectral subtraction, eqs. (20)-(29), one frame                               */
 /* ------------------------------------------------------------------------------------- */
-static void ss_frame(se_state *s, const float *re, const float *im, const float *mag, float *out_mag)
+static void ss_frame(se_state *s, const float *re, const float *im, const float *restrict mag,
+                     float *restrict out_mag)
 {
     const se_params *p = &s->p;
+    float *restrict nz = s->noise;
     float E = 0.0f, En = 0.0f;
     int k, j;
 
     for (k = 0; k < SE_K; k++) E += mag[k] * mag[k];                  /* eq. (20) */
     if (s->frame_no < p->init_frames) {
         float w = 1.0f / (float)(s->frame_no + 1);
-        for (k = 0; k < SE_K; k++) s->noise[k] = (1.0f - w) * s->noise[k] + w * mag[k];
+        for (k = 0; k < SE_K; k++) nz[k] = (1.0f - w) * nz[k] + w * mag[k];
     } else {
-        for (k = 0; k < SE_K; k++) En += s->noise[k] * s->noise[k];
+        for (k = 0; k < SE_K; k++) En += nz[k] * nz[k];
+        const float lam = p->noise_lambda;
         if (!(E > p->vad_kappa * En))                                  /* eq. (21) */
             for (k = 0; k < SE_K; k++)                                 /* eq. (22) */
-                s->noise[k] = p->noise_lambda * s->noise[k] + (1.0f - p->noise_lambda) * mag[k];
+                nz[k] = lam * nz[k] + (1.0f - lam) * mag[k];
     }
     s->frame_no++;
 
