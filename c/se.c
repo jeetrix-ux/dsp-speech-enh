@@ -22,7 +22,24 @@ unsigned int se_prof[SE_NPROF];
 #define PROF_MARK(b)  ((void)0)
 #endif
 
-static float win[SE_N];                 /* sqrt periodic Hann                    */
+/* Square roots in the per-bin loops. On the C674x, RSQRSP gives 1/sqrt(x) to 8 bits and two
+ * Newton steps take it to full single precision, with no call, so those loops pipeline. */
+#ifdef _TMS320C6X
+static inline float se_rsqrt(float x)
+{
+    float r = _rsqrsp(x);
+    r = r * (1.5f - 0.5f * x * r * r);
+    r = r * (1.5f - 0.5f * x * r * r);
+    return r;
+}
+static inline float se_sqrt(float x) { return x > 0.0f ? x * se_rsqrt(x) : 0.0f; }
+#else
+static inline float se_rsqrt(float x) { return 1.0f / sqrtf(x); }
+static inline float se_sqrt(float x) { return sqrtf(x); }
+#endif
+
+static float win[SE_N];
+static float thr_k;                     /* sqrt(2 ln N) / 0.6745, eqs. (5)-(6) */                 /* sqrt periodic Hann                    */
 static float tw_c[SE_N / 2], tw_s[SE_N / 2], tw_sn[SE_N / 2];
 static short swap_a[SE_N / 2], swap_b[SE_N / 2];
 static int   n_swaps;
@@ -44,6 +61,7 @@ static void make_tables(void)
         for (b = 1; b < SE_N; b <<= 1) { r = (r << 1) | (v & 1); v >>= 1; }
         if (n < r) { swap_a[n_swaps] = (short)n; swap_b[n_swaps] = (short)r; n_swaps++; }
     }
+    thr_k = sqrtf(2.0f * logf((float)SE_N)) / 0.6745f;
     make_wavelet_tables();
     tables_ready = 1;
 }
@@ -179,11 +197,11 @@ static void ss_frame(se_state *s, const float *re, const float *im, const float 
                 float rr, ri, rm;
                 a *= p->gamma;                                         /* eq. (26) */
                 rr = re[k] - xr; ri = im[k] - xi;                      /* eq. (27) */
-                rm = sqrtf(rr * rr + ri * ri) - a * nmin;              /* eq. (28) */
+                rm = se_sqrt(rr * rr + ri * ri) - a * nmin;            /* eq. (28) */
                 if (rm < eps) rm = eps;
                 xr += rm * ur; xi += rm * ui;                          /* eq. (29) */
             }
-            out_mag[k] = sqrtf(xr * xr + xi * xi);
+            out_mag[k] = se_sqrt(xr * xr + xi * xi);
         }
 #else
         (void)re; (void)im;
@@ -256,19 +274,35 @@ static void idwt_level(const float *restrict a, const float *restrict d, int n, 
     }
 }
 
-static int cmp_float(const void *a, const void *b)
+/* k-th smallest of t[0..n-1] (Hoare selection, partially reorders t) */
+static float select_kth(float *t, int n, int k)
 {
-    float x = *(const float *)a, y = *(const float *)b;
-    return (x > y) - (x < y);
+    int lo = 0, hi = n - 1;
+    while (lo < hi) {
+        float piv = t[(lo + hi) >> 1];
+        int i = lo, j = hi;
+        while (i <= j) {
+            while (t[i] < piv) i++;
+            while (t[j] > piv) j--;
+            if (i <= j) { float x = t[i]; t[i] = t[j]; t[j] = x; i++; j--; }
+        }
+        if (k <= j) hi = j; else if (k >= i) lo = i; else break;
+    }
+    return t[k];
 }
 
-static float median_abs(const float *d, int n)
+static float median_abs(const float *restrict d, int n)
 {
-    float t[SE_N / 2];
+    float t[SE_N / 2], m1, m2;
     int i;
     for (i = 0; i < n; i++) t[i] = fabsf(d[i]);
-    qsort(t, (size_t)n, sizeof t[0], cmp_float);
-    return (n & 1) ? t[n / 2] : 0.5f * (t[n / 2 - 1] + t[n / 2]);   /* numpy convention */
+    m1 = select_kth(t, n, n / 2);
+    if (n & 1) return m1;
+    /* numpy convention for even n: mean of the two middle values; the lower one is the
+       largest element left of position n/2 after the selection */
+    m2 = t[0];
+    for (i = 1; i < n / 2; i++) if (t[i] > m2) m2 = t[i];
+    return 0.5f * (m1 + m2);
 }
 
 static float soft(float x, float t)
@@ -280,10 +314,11 @@ static float soft(float x, float t)
 
 #ifndef SE_LITERAL
 /* DWT-AT of [1] in the coefficient-domain closed form (Findings 2 and 3). */
-static void shrink_band(float *D, int m, int nframe, const se_params *p)
+static void shrink_band(float *restrict D, int m, const se_params *p)
 {
-    float tau = median_abs(D, m) / 0.6745f * sqrtf(2.0f * logf((float)nframe));   /* eqs. (5)-(6) */
+    float tau = median_abs(D, m) * thr_k;                                       /* eqs. (5)-(6) */
     float T = tau, mean = 0.0f, var = 0.0f;
+    const float inv_l2 = 1.0f / (1.0f + p->l2_beta), l1t = p->l1_alpha * tau;
     int i;
     if (p->var_adjust) {                                                         /* eq. (7) */
         for (i = 0; i < m; i++) mean += D[i];
@@ -292,7 +327,7 @@ static void shrink_band(float *D, int m, int nframe, const se_params *p)
         T = tau * sqrtf(var / (float)m);
     }
     for (i = 0; i < m; i++) {
-        float Db = soft(D[i], p->l1_alpha * tau) / (1.0f + p->l2_beta);          /* eq. (4)  */
+        float Db = soft(D[i], l1t) * inv_l2;                                      /* eq. (4)  */
         float Dh = soft(Db, T);                                                   /* eq. (10) */
         D[i] = Dh + soft(D[i] - Dh, tau);                                         /* eqs. (14)-(17) */
     }
@@ -325,10 +360,11 @@ static void bilateral(float *a, int n, float sig_r)
     memcpy(a, out, (size_t)n * sizeof *a);
 }
 
-static void shrink_literal(float *D, int m, int nframe, const se_params *p, float *tau_out)
+static void shrink_literal(float *D, int m, const se_params *p, float *tau_out)
 {
-    float tau = median_abs(D, m) / 0.6745f * sqrtf(2.0f * logf((float)nframe));
+    float tau = median_abs(D, m) * thr_k;
     float T = tau, mean = 0.0f, var = 0.0f;
+    const float inv_l2 = 1.0f / (1.0f + p->l2_beta), l1t = p->l1_alpha * tau;
     int i;
     if (p->var_adjust) {
         for (i = 0; i < m; i++) mean += D[i];
@@ -337,7 +373,7 @@ static void shrink_literal(float *D, int m, int nframe, const se_params *p, floa
         T = tau * sqrtf(var / (float)m);
     }
     for (i = 0; i < m; i++) {
-        float Db = soft(D[i], p->l1_alpha * tau) / (1.0f + p->l2_beta);   /* eq. (4) */
+        float Db = soft(D[i], l1t) * inv_l2;                               /* eq. (4) */
         D[i] = soft_phase(Db, T);                                          /* eqs. (8)-(11) */
     }
     *tau_out = tau;
@@ -352,8 +388,8 @@ void se_dwt_denoise(float *y, int n, const se_params *p)
     dwt_level(y, n, a1, d1);
     dwt_level(a1, n / 2, a2, d2);
     sig1 = median_abs(d1, n / 2) / 0.6745f;
-    shrink_literal(d2, n / 4, n, p, &t2);
-    shrink_literal(d1, n / 2, n, p, &t1);
+    shrink_literal(d2, n / 4, p, &t2);
+    shrink_literal(d1, n / 2, p, &t1);
     bilateral(a2, n / 4, 2.0f * sig1);                                    /* eq. (12) */
     idwt_level(a2, d2, n / 2, a1);
     idwt_level(a1, d1, n, xd);                                            /* eq. (13) */
@@ -372,8 +408,8 @@ void se_dwt_denoise(float *y, int n, const se_params *p)
     float a1[SE_N / 2], d1[SE_N / 2], a2[SE_N / 4], d2[SE_N / 4];
     dwt_level(y, n, a1, d1);
     dwt_level(a1, n / 2, a2, d2);
-    shrink_band(d2, n / 4, n, p);
-    shrink_band(d1, n / 2, n, p);
+    shrink_band(d2, n / 4, p);
+    shrink_band(d1, n / 2, p);
     idwt_level(a2, d2, n / 2, a1);        /* approximation band passes unchanged */
     idwt_level(a1, d1, n, y);
 }
@@ -393,7 +429,7 @@ void se_process(se_state *s, const float *in, float *out)
 
     for (n = 0; n < SE_N; n++) { re[n] = s->inbuf[n] * win[n]; im[n] = 0.0f; }
     se_fft(re, im, SE_N, 0);
-    for (k = 0; k < SE_K; k++) mag[k] = sqrtf(re[k] * re[k] + im[k] * im[k]);
+    for (k = 0; k < SE_K; k++) mag[k] = se_sqrt(re[k] * re[k] + im[k] * im[k]);
     PROF_MARK(SE_PROF_FFT);
 
     /* push the new frame into the 3-frame look-ahead ring: slot 2 = newest */
@@ -409,14 +445,15 @@ void se_process(se_state *s, const float *in, float *out)
 
     if (s->have >= 2) {                   /* process the middle frame, slot 1 */
         int first = (s->have == 3) ? 0 : 1;
+        const float inv_cnt = first ? 0.5f : (1.0f / 3.0f);
         for (k = 0; k < SE_K; k++) {
             float r = s->re[1][k], i = s->im[1][k], m;
             if (use_ss) {                 /* eq. (30) on magnitudes, W = 1 (Finding 4) */
-                float a = 0.0f, ph = sqrtf(r * r + i * i);
+                float a = 0.0f, p2 = r * r + i * i;
                 int j;
                 for (j = first; j < 3; j++) a += s->mag[j][k];
-                a /= (float)(3 - first);
-                if (ph > 0.0f) { m = a / ph; r *= m; i *= m; }
+                a *= inv_cnt;
+                if (p2 > 0.0f) { m = a * se_rsqrt(p2); r *= m; i *= m; }
                 else           { r = a; i = 0.0f; }
             }
             re[k] = r; im[k] = i;
