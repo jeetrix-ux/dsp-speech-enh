@@ -1,0 +1,157 @@
+
+<h2 id="s8">Part III &nbsp;&middot;&nbsp; 8</h2>
+<h3>Objectives, contributions, deliverables</h3>
+<p class="dek">What we commit to, what is new, and what you will be able to hold at the end.</p>
+
+<h4>Objectives</h4>
+<ol class="steps">
+  <li>Build a <strong>causal, frame-based reformulation</strong> of the SS&ndash;DWT hybrid of [1]
+  and validate it against a literal implementation of every published equation.</li>
+  <li>Implement it in C in <strong>Code Composer Studio on the TMS320C6748</strong>, first on
+  recorded audio in DDR, then live from LINE IN to LINE OUT through the AIC3106 codec.</li>
+  <li><strong>Measure</strong> per-stage cycles with the C674x time-stamp counter, plus memory from
+  the map file and end-to-end latency.</li>
+  <li><strong>Evaluate</strong> PESQ, STOI, segSNR and SI-SDR on board output for six
+  configurations on NOIZEUS, against classical baselines.</li>
+  <li>Write a <strong>six-page IEEE conference paper</strong> and give a live demo.</li>
+</ol>
+
+<h4>Claimed contributions</h4>
+<ul class="tight">
+  <li><strong>C1.</strong> The first real-time embedded implementation of the hybrid of [1], with
+  measured cost per stage. None exists in [1] or, as far as we have found, anywhere else.</li>
+  <li><strong>C2.</strong> An algebraic analysis showing that three stages of [1] reduce to closed
+  forms (Findings 1&ndash;3). These are exact, verified, and remove about half the estimated
+  cycles.</li>
+  <li><strong>C3.</strong> A measured answer to whether the wavelet stage earns its cost, on standard
+  data, with a held-out test split. This includes the SNR-gated variant.</li>
+</ul>
+
+<h4>Deliverables</h4>
+<div class="tw"><table>
+<thead><tr><th>Deliverable</th><th>Form</th><th>Due</th></tr></thead>
+<tbody>
+<tr><td>Reference model + evaluation harness</td><td>Python, in the repository; runs the full NOIZEUS evaluation with one command</td><td class="m">done (prelim.)</td></tr>
+<tr><td>Plain-C model</td><td>portable C, same output as the reference to a stated tolerance</td><td class="m">end of week 1</td></tr>
+<tr><td>CCS project</td><td>C6748 project: offline mode (DDR buffers) and live mode (codec)</td><td class="m">end of week 3</td></tr>
+<tr><td>Results tables</td><td>quality &times; cost for all configurations, measured on the board</td><td class="m">end of week 3</td></tr>
+<tr><td>Conference paper</td><td>6 pages, IEEE two-column, every figure from a script</td><td class="m">end of week 4</td></tr>
+<tr><td>Live demo</td><td>phone plays noisy speech into LINE IN; headphones switch between bypass, SS and hybrid</td><td class="m">end of week 4</td></tr>
+</tbody></table></div>
+
+<h2 id="s9">Part III &nbsp;&middot;&nbsp; 9</h2>
+<h3>Four-week phase plan</h3>
+<p class="dek">Each phase has a test that proves it is done. Board bring-up runs in parallel with
+the C model from day one, so it is ready before the algorithm needs it.</p>
+
+<figure>
+<svg viewBox="0 0 900 330" role="img" aria-label="Four-week Gantt chart of the project phases">
+  <!-- week columns -->
+  <text class="lblm" x="250" y="22" text-anchor="middle">WEEK 1 &middot; 8-14 Oct</text>
+  <text class="lblm" x="410" y="22" text-anchor="middle">WEEK 2 &middot; 15-21 Oct</text>
+  <text class="lblm" x="570" y="22" text-anchor="middle">WEEK 3 &middot; 22-28 Oct</text>
+  <text class="lblm" x="730" y="22" text-anchor="middle">WEEK 4 &middot; 29 Oct-4 Nov</text>
+  <path class="gl" d="M170 30 V300"/><path class="gl" d="M330 30 V300"/>
+  <path class="gl" d="M490 30 V300"/><path class="gl" d="M650 30 V300"/><path class="gl" d="M810 30 V300"/>
+
+  <text class="lbl" x="10" y="56">P0 Proposal + model</text>
+  <rect class="blkc" x="150" y="42" width="22" height="20" rx="2"/>
+  <text class="lblm" x="180" y="56">done today</text>
+
+  <text class="lbl" x="10" y="92">P1 Plain-C model</text>
+  <rect class="blka" x="172" y="78" width="140" height="20" rx="2"/>
+
+  <text class="lbl" x="10" y="128">P1 Board bring-up</text>
+  <rect class="blk" x="172" y="114" width="180" height="20" rx="2"/>
+
+  <text class="lbl" x="10" y="164">P2 CCS offline + cycles</text>
+  <rect class="blka" x="312" y="150" width="160" height="20" rx="2"/>
+
+  <text class="lbl" x="10" y="200">P3 Live codec + measure</text>
+  <rect class="blka" x="452" y="186" width="190" height="20" rx="2"/>
+
+  <text class="lbl" x="10" y="236">P3 SNR-gated variant</text>
+  <rect class="blkc" x="400" y="222" width="200" height="20" rx="2"/>
+
+  <text class="lbl" x="10" y="272">P4 Paper + demo</text>
+  <rect class="blk" x="560" y="258" width="250" height="20" rx="2"/>
+
+  <!-- milestones -->
+  <path class="carf" d="M312 300 l6 -10 l6 10 z"/><text class="lblc" x="318" y="318" text-anchor="middle">M1</text>
+  <path class="carf" d="M472 300 l6 -10 l6 10 z"/><text class="lblc" x="478" y="318" text-anchor="middle">M2</text>
+  <path class="carf" d="M642 300 l6 -10 l6 10 z"/><text class="lblc" x="648" y="318" text-anchor="middle">M3</text>
+  <path class="carf" d="M802 300 l6 -10 l6 10 z"/><text class="lblc" x="808" y="318" text-anchor="middle">M4</text>
+</svg>
+<figcaption><b>Figure 3</b> &mdash; The schedule. M1: the C model matches the reference model. M2:
+the algorithm runs on the board on stored audio and gives an honest cycle count. M3: every cell of
+the results table is measured and code changes stop. M4: paper submitted, demo rehearsed.</figcaption>
+</figure>
+
+<div class="tw"><table>
+<caption>Phases, what each produces, and the test that ends it</caption>
+<thead><tr><th>Phase</th><th>Work</th><th>Exit test</th></tr></thead>
+<tbody>
+<tr><td><strong>P0</strong><br><span class="mono">7 Oct</span></td><td>Paper read in full; literal + streaming reference model; PESQ/STOI harness; first held-out evaluation; this brief; slides.</td><td>Problem statement approved. <em>Done, apart from approval.</em></td></tr>
+<tr><td><strong>P1</strong><br><span class="mono">8&ndash;14 Oct</span></td><td>Plain-C model of the simplified hybrid (FFT, SS, sym10 DWT, OLA), built on the PC. Golden vectors exported from Python. In parallel: CCS project skeleton, LED blink, then codec pass-through.</td><td><strong>M1:</strong> C output matches Python within 1e-4 on all 30 sentences; LINE IN &rarr; LINE OUT pass-through works on the board.</td></tr>
+<tr><td><strong>P2</strong><br><span class="mono">15&ndash;21 Oct</span></td><td>Same C inside CCS, processing a sentence loaded into DDR from the memory browser. Time-stamp-counter profiling per block. Swap in DSPLIB FFT. Literal-vs-simplified cycle comparison.</td><td><strong>M2:</strong> board output identical to the PC C model; per-block cycle table.</td></tr>
+<tr><td><strong>P3</strong><br><span class="mono">22&ndash;28 Oct</span></td><td>Live mode: McASP/codec interrupt with ping-pong buffers and a switch for bypass / SS / hybrid. Dump board outputs for all configurations and score them on the PC. Test the SNR-gated hybrid. Latency measurement. Q15 only if ahead of schedule.</td><td><strong>M3:</strong> results table full, measured on the board. Code frozen.</td></tr>
+<tr><td><strong>P4</strong><br><span class="mono">29 Oct&ndash;4 Nov</span></td><td>Paper (introduction and related work start in week 1), figures from scripts, demo rehearsal, viva preparation.</td><td><strong>M4:</strong> paper submitted; the demo runs from a cold start in under two minutes.</td></tr>
+</tbody></table></div>
+
+<h2 id="s10">Part III &nbsp;&middot;&nbsp; 10</h2>
+<h3>Team split and evaluation protocol</h3>
+<p class="dek">Three people, each owning one interface, so that two can work while the third has
+the board.</p>
+
+<div class="two">
+  <div>
+    <h5>Member A &mdash; Platform</h5>
+    <p>CCS project, linker map, LED and codec bring-up, McASP/AIC3106 driver, interrupt and
+    ping-pong buffers, time-stamp-counter profiling, DSPLIB integration, live demo. Owns
+    &ldquo;audio goes through the board and we know what it costs&rdquo;.</p>
+  </div>
+  <div>
+    <h5>Member B &mdash; Algorithm in C</h5>
+    <p>Plain-C model: FFT/IFFT wrapper, VAD and noise tracker, subtraction, sym10 analysis and
+    synthesis banks, thresholds, OLA. Matching against the golden vectors. The SNR-gated variant;
+    Q15 if there is time.</p>
+  </div>
+  <div>
+    <h5>Member C &mdash; Evaluation and paper</h5>
+    <p>Reference model, tuning-split discipline, PESQ/STOI harness, scoring of board outputs,
+    spectrogram and results figures, related work, manuscript. Owns &ldquo;every number has a
+    source&rdquo;.</p>
+  </div>
+  <div>
+    <h5>Shared rules</h5>
+    <p>One Git repository. Board outputs are always dumped as raw float files that the harness reads
+    directly. Every figure in the paper comes from a script. No number goes in the paper without
+    being reproducible from a command.</p>
+  </div>
+</div>
+
+<h4>Evaluation protocol</h4>
+<ul class="tight">
+  <li><strong>Data:</strong> NOIZEUS [6]: 30 sentences &times; babble, car, street &times; 0/5/10/15
+  dB. Tune on sp01&ndash;05, report on sp06&ndash;30, and never tune on the test split.</li>
+  <li><strong>Quality:</strong> PESQ (P.862 narrow-band) [7], STOI [8], segSNR, SI-SDR, plus a
+  spectrogram figure showing musical noise before and after.</li>
+  <li><strong>Cost:</strong> median of 200 time-stamp-counter readings per block, steady state;
+  first-call cycles reported separately. Memory from the <span class="mono">.map</span> file.
+  Latency measured end to end with a click through the codec.</li>
+  <li><strong>Configurations:</strong> noisy; classical SS; classical wavelet; improved SS [1]; DWT-AT
+  [1]; hybrid literal; hybrid simplified (same output, fewer cycles); SNR-gated hybrid.</li>
+</ul>
+
+<h2 id="s11">Part III &nbsp;&middot;&nbsp; 11</h2>
+<h3>Risks</h3>
+
+<div class="tw"><table>
+<thead><tr><th>Risk</th><th>Likelihood</th><th>What we do about it</th></tr></thead>
+<tbody>
+<tr><td>Codec / McASP bring-up takes longer than planned</td><td class="m">medium</td><td>Started on day one, in parallel. Offline DDR mode needs no codec at all, and every result except latency comes from offline mode.</td></tr>
+<tr><td>Board or emulator time is scarce</td><td class="m">medium</td><td>The PC C model takes all algorithm debugging off the board; board sessions are for porting and measuring only.</td></tr>
+<tr><td>The hybrid never beats SS</td><td class="m">medium</td><td>That is itself the answer to question 3, quantified. The SNR-gated variant is the constructive follow-up.</td></tr>
+<tr><td>Float results differ between PC and C6748</td><td class="m">low</td><td>A stated tolerance (1e-4), and the same golden vectors on both.</td></tr>
+<tr><td>Four weeks is short</td><td class="m">high</td><td>The reference model, harness, first results and all analysis are already done (P0). Q15 is optional. The paper's introduction and related work are written in week 1.</td></tr>
+</tbody></table></div>

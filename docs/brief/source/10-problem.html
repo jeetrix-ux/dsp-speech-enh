@@ -1,0 +1,145 @@
+
+<h2 id="s1">Part I &nbsp;&middot;&nbsp; 1</h2>
+<h3>Problem statement</h3>
+<p class="dek">One paragraph to read out, then the three questions the project has to answer.</p>
+
+<div class="box exam">
+  <span class="tag">The problem statement</span>
+  <p><strong>Design, implement and evaluate a real-time, single-channel speech enhancement system
+  on the TMS320C6748 DSP, based on the hybrid spectral-subtraction and discrete-wavelet-transform
+  (SS&ndash;DWT) method of Iqbal <i>et al.</i> (IEEE Access, 2025) [1].</strong> That method is
+  published only as an offline MATLAB algorithm working on whole recordings, and its reported
+  processing time is about three times longer than the audio it processes. We will reformulate it
+  as a causal, frame-by-frame algorithm, simplify it where the published equations turn out to be
+  algebraically redundant, run it live on the LCDK's audio codec, and report its speech quality
+  (PESQ, STOI, segmental SNR) next to its measured cost on the board (cycles per frame, memory and
+  latency) for each stage, against classical baselines.</p>
+</div>
+
+<h4>The three questions the results must answer</h4>
+<ol class="steps">
+  <li><strong>Can it run in real time on a 456&nbsp;MHz DSP, and with how much margin?</strong> The
+  paper never says what its method costs on any embedded target. We will report measured cycles per
+  16&nbsp;ms frame and the percentage of the real-time budget used.</li>
+  <li><strong>What does the streaming reformulation cost in quality?</strong> The paper sets its
+  thresholds from statistics of the whole signal. A real-time system only sees the current frame and
+  the past. We will measure the PESQ and STOI lost (or not lost) by going causal.</li>
+  <li><strong>Is the wavelet stage worth its cycles?</strong> The hybrid's whole argument is that DWT
+  after SS beats SS alone. On hardware this becomes a trade-off: <em>z</em> PESQ gained for
+  <em>w</em>&nbsp;% more cycles. The authors cannot answer this, because they never measured
+  cost.</li>
+</ol>
+
+<div class="tagrow">
+  <span class="pill hot">Anchor: IEEE Access 2025</span>
+  <span class="pill ok">Open access, full text read</span>
+  <span class="pill ok">Hardware risk: low</span>
+  <span class="pill">Lab experiments reused: 2, 3, 4, 5</span>
+</div>
+
+<h2 id="s2">Part I &nbsp;&middot;&nbsp; 2</h2>
+<h3>Why this problem</h3>
+<p class="dek">Noisy speech is the everyday case for hearing aids, phones and voice interfaces, and
+the classical fixes each break in their own way.</p>
+
+<p>A single microphone picks up speech plus whatever else is in the room: babble in a canteen,
+engine noise in a car, traffic in the street. A hearing aid amplifies all of it, and hearing-aid
+users name background noise as their main complaint. Deep networks now lead the speech-enhancement
+literature, but they need millions of parameters, which rules them out on a lab DSP with no training
+pipeline. Classical methods are still what fits on small, low-power processors, and recent work keeps
+pushing on exactly that constraint: streaming accelerators with very little on-chip memory [9],
+causal low-latency models for hearing aids [10, 13] and low-complexity networks [14].</p>
+
+<div class="two">
+  <div>
+    <h5>Spectral subtraction</h5>
+    <p>Spectral subtraction [2, 3] estimates the noise spectrum and subtracts it from every frame. It
+    is cheap and works well on steady noise. Its known failure is <em>musical noise</em>: bins where
+    the noise estimate happens to be low survive as short tonal blips that warble from frame to
+    frame. Listeners find these more annoying than the original noise.</p>
+  </div>
+  <div>
+    <h5>Wavelet thresholding</h5>
+    <p>Wavelet shrinkage [5] splits the signal into octave bands and shrinks small coefficients
+    towards zero. It handles transients well, but a single global threshold also removes quiet
+    speech, and the right threshold depends on the noise type and level. The choice of wavelet
+    matters too, and is still being studied [12]; hardware wavelet denoisers with adaptive thresholds are an active topic as well [11].</p>
+  </div>
+</div>
+
+<p>Iqbal <i>et al.</i> [1] combine the two so that each covers the other's weakness: an improved SS
+lowers the average noise floor first, then a DWT stage cleans up the residual and the musical noise
+the SS leaves behind. Their numbers are strong (Section 3). What is missing is any evidence that
+the method works as an embedded, real-time system, which is the setting the paper itself says it
+is for.</p>
+
+<div class="box">
+  <span class="tag">Why this fits EC1311</span>
+  <p>The method is built from experiments in this lab. Framing, windowing and overlap-add are
+  experiment&nbsp;2 (linear and circular convolution, overlap-add). The 256-point FFT and IFFT are
+  experiments&nbsp;3&ndash;4. A DWT level is just a low-pass and a high-pass FIR filter followed by
+  decimation by two, which is experiment&nbsp;5. The one new element is how the pieces are put
+  together.</p>
+</div>
+
+<h2 id="s3">Part I &nbsp;&middot;&nbsp; 3</h2>
+<h3>The anchor paper, exactly</h3>
+<p class="dek">Summarised from the full text (open access, CC&nbsp;BY&nbsp;4.0), not the abstract.
+Equation numbers below are the paper's own.</p>
+
+<div class="box">
+  <span class="tag">Reference [1]</span>
+  <p>Y. Iqbal, T. Zhang, T. S. Gunawan, A. Pratondo, X. Zhao, Y. Geng, M. Kartiwi, N. Saleem and S.
+  Bourouis, <strong>&ldquo;A Hybrid Speech Enhancement Technique Based on Discrete Wavelet Transform
+  and Spectral Subtraction,&rdquo;</strong> <em>IEEE Access</em>, vol. 13, pp. 39765&ndash;39781,
+  2025. Published 27 February 2025. <span class="doi">doi:10.1109/ACCESS.2025.3546434</span></p>
+</div>
+
+<h4>Stage 1: improved spectral subtraction (Sec. III-B)</h4>
+<p>Each frame is transformed with the STFT and split into magnitude and phase (eqs. 18&ndash;19). A
+voice-activity detector compares the frame energy \(E_i=\sum_f |X_i(f)|^2\) with a threshold
+(eqs. 20&ndash;21). Frames classed as noise are averaged into a noise spectrum \(\hat N(f)\)
+(eq. 22), which is then refined by a minimum-statistics rule
+\(\hat N_{\min}(f)=\min\{\hat N_{\min}(f),\hat N(f)\}\) (eq. 23). The magnitude is then reduced by
+over-subtraction with a floor,</p>
+\[|X_{\text{pre},i}(f)| = \max\!\left(|X_i(f)|-\alpha\,\hat N_{\min}(f),\;\epsilon\right)\qquad(24)\]
+<p>and recombined with the noisy phase (eq. 25). Next comes an iterative refinement: \(\alpha\) is
+raised by a factor \(\gamma&gt;1\) each pass, the residual \(R_i=X_i-\tilde X_i\) is itself
+spectrally subtracted, and the result is added back (eqs. 26&ndash;29). Finally, spectra are
+averaged over \(2W+1\) neighbouring frames to suppress musical noise (eq. 30), followed by the
+inverse STFT and overlap-add (eqs. 31&ndash;32).</p>
+
+<h4>Stage 2: DWT with adaptive thresholds (Sec. III-A)</h4>
+<p>The SS output is decomposed to \(L=2\) levels. The paper tries Sym5, Sym10 and Bior1.1, and Sym10
+gives the best results (eq. 1). For the adaptive-threshold variant (DWT-AT), each detail band gets
+a universal threshold \(\tau=\sigma\sqrt{2\ln N}\) with \(\sigma=\mathrm{median}|D|/0.6745\)
+(eqs. 5&ndash;6). It is applied as L1&ndash;L2 regularised shrinkage,</p>
+\[\hat D(l,m)=\frac{\max\!\left(|D(l,m)|-\alpha\,\tau(l,m),\,0\right)}{1+\beta}\qquad(4)\]
+<p>then the threshold is rescaled by the band's standard deviation (eq. 7), and a
+&ldquo;phase-aware&rdquo; soft threshold is applied to the coefficient magnitudes (eqs. 8&ndash;11).
+The approximation band is smoothed by a 1-D bilateral (&ldquo;spatial and intensity&rdquo;) filter
+(eq. 12). After the inverse DWT (eq. 13), the residual \(R=x-x_{\text{den}}\) is decomposed again,
+its details are soft-thresholded, and it is added back: \(s=x_{\text{den}}+R_{\text{refined}}\)
+(eqs. 14&ndash;17).</p>
+
+<h4>What the paper reports</h4>
+<div class="tw"><table>
+<caption>Headline numbers from [1], Sym10 wavelet</caption>
+<thead><tr><th>Experiment</th><th>Data</th><th>Best result (method)</th></tr></thead>
+<tbody>
+<tr><td>Tables 1&ndash;2</td><td>7&nbsp;s recording + pink / siren noise</td><td class="m">SDR 34.15&nbsp;dB, STOI 0.98, PESQ 3.84 (SS-DWT<sub>AT</sub>)</td></tr>
+<tr><td>Table 4</td><td>TIMIT, white noise, &minus;10 to 20&nbsp;dB</td><td class="m">+11.4 to +11.6&nbsp;dB SNR at &minus;10&nbsp;dB input</td></tr>
+<tr><td>Table 7</td><td>TIMIT + AURORA-2 babble</td><td class="m">PESQ 2.91 at &minus;5&nbsp;dB, +1.56 MOS over noisy</td></tr>
+<tr><td>Table 8</td><td>NOIZEUS sp26, babble 5&nbsp;dB, 8&nbsp;kHz</td><td class="m">7.83&nbsp;s processing time, MATLAB</td></tr>
+</tbody></table></div>
+
+<div class="box warn">
+  <span class="tag">The gap, in the paper's own words and numbers</span>
+  <p><strong>No embedded implementation, no cycle counts, no latency.</strong> The one cost figure in
+  the paper is Table&nbsp;8: 7.83&nbsp;s of MATLAB processing for NOIZEUS sentence sp26. We measured
+  that file at 2.49&nbsp;s of audio, so the published implementation runs at about
+  <strong>3.1&times; slower than real time</strong>. The paper still calls the method suitable
+  &ldquo;for real-time applications&rdquo;, and its conclusion lists implementation &ldquo;in &hellip;
+  mobile devices and hearing aids&rdquo; as future work. Our project is that future work, done and
+  measured.</p>
+</div>

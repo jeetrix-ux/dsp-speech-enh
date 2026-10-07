@@ -1,0 +1,51 @@
+
+<h2 id="s7">Part II &nbsp;&middot;&nbsp; 7</h2>
+<h3>Preliminary results</h3>
+<p class="dek">Our streaming reference model is already running on the full NOIZEUS corpus:
+{{NFILES}} enhanced files, each scored with ITU-T P.862 PESQ and STOI. These numbers come from the
+Python model, not yet from the board.</p>
+
+<p><strong>Set-up.</strong> NOIZEUS [6]: 30 IEEE sentences, 8&nbsp;kHz, mixed with real babble, car
+and street noise at 0, 5, 10 and 15&nbsp;dB. Sentences sp01&ndash;sp05 were used only to choose the
+unstated constants. Everything below is on the 25 held-out sentences sp06&ndash;sp30. PESQ is the
+ITU reference C code [7], compiled by us. A clean-against-clean check scores 4.549, which is the
+P.862 ceiling, so the build is correct. STOI follows [8].</p>
+
+{{TABLE_MAIN}}
+
+<figure>
+{{FIG_PESQ}}
+<figcaption><b>Figure 2</b> &mdash; Mean PESQ by input SNR on the held-out sentences. The improved
+SS of [1] helps at every SNR. The wavelet stage on top of it is about neutral at 0 and 5&nbsp;dB and
+costs quality at 10&ndash;15&nbsp;dB, where its thresholds start to remove speech.</figcaption>
+</figure>
+
+{{TABLE_SNR}}
+
+<h4>What the numbers say, honestly</h4>
+<ul class="tight">
+  <li><strong>The improved spectral subtraction works.</strong> Mean PESQ rises from
+  {{NOISY_PESQ}} to {{SS_PESQ}} ({{SS_GAIN}}). On PESQ it is level with our classical
+  Boll/Berouti baseline, which still does better on segSNR and SI-SDR. Closing that gap is part of
+  phase P1 tuning.</li>
+  <li><strong>The wavelet half does not yet pay for itself.</strong> Reformulated causally, the
+  hybrid scores {{HYB_PESQ}}, which is {{HYB_MINUS_SS}} against SS alone. On the five tuning
+  sentences the order was the other way round (hybrid 2.12, SS 2.08), so the difference is small and
+  depends on the sentences. The hybrid's one clear win is intelligibility at 0&nbsp;dB, with STOI
+  {{HYB_STOI0}} against {{SS_STOI0}}, the best of any method there.</li>
+  <li><strong>This does not reproduce [1]'s headline numbers, and we did not expect it to.</strong>
+  [1] reports PESQ 3.84 on one 7&nbsp;s recording with thresholds computed over the whole file.
+  Our setting is harder: causal, frame-local thresholds, real non-stationary noise and 25
+  standardised sentences. That gap is exactly what question 2 of the problem statement asks
+  about.</li>
+</ul>
+
+<div class="box exam">
+  <span class="tag">Why this makes the project stronger, not weaker</span>
+  <p>If the hybrid had simply won, the paper would be a port. Instead, &ldquo;is the wavelet stage
+  worth its cycles on an embedded target?&rdquo; has a real, measurable answer that we do not know
+  yet: positive at low SNR, negative at high SNR. That points straight at a design we can test in
+  the four weeks: an <strong>SNR-gated hybrid</strong> that uses the VAD's own noise estimate to run
+  the DWT stage only on frames where it helps, which also saves cycles. Whatever the answer, the
+  results table is publishable.</p>
+</div>

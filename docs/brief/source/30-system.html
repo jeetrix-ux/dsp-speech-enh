@@ -1,0 +1,161 @@
+
+<h2 id="s5">Part II &nbsp;&middot;&nbsp; 5</h2>
+<h3>The streaming system</h3>
+<p class="dek">Every 16&nbsp;ms, 128 new samples arrive from the codec and one 256-sample frame goes
+through both stages. The DWT stage runs on each frame <em>inside</em> the overlap-add loop, so the
+synthesis window crossfades away any edge effects at frame boundaries.</p>
+
+<figure>
+<svg viewBox="0 0 900 340" role="img" aria-label="Block diagram of the streaming hybrid enhancer">
+  <!-- row 1: codec to SS -->
+  <rect class="blk" x="10" y="40" width="92" height="56" rx="2"/>
+  <text class="lbl" x="56" y="64" text-anchor="middle">LINE IN</text>
+  <text class="lblm" x="56" y="82" text-anchor="middle">AIC3106 8 kHz</text>
+
+  <rect class="blk" x="122" y="40" width="112" height="56" rx="2"/>
+  <text class="lbl" x="178" y="64" text-anchor="middle">PING-PONG</text>
+  <text class="lblm" x="178" y="82" text-anchor="middle">128-sample hop</text>
+
+  <rect class="blk" x="254" y="40" width="112" height="56" rx="2"/>
+  <text class="lbl" x="310" y="64" text-anchor="middle">FRAME 256</text>
+  <text class="lblm" x="310" y="82" text-anchor="middle">sqrt-Hann</text>
+
+  <rect class="blka" x="386" y="40" width="96" height="56" rx="2"/>
+  <text class="lbl" x="434" y="64" text-anchor="middle">FFT 256</text>
+  <text class="lblm" x="434" y="82" text-anchor="middle">exp. 3-4</text>
+
+  <rect class="blka" x="502" y="40" width="148" height="56" rx="2"/>
+  <text class="lbl" x="576" y="64" text-anchor="middle">VAD + NOISE</text>
+  <text class="lblm" x="576" y="82" text-anchor="middle">eqs 20-23, window min</text>
+
+  <rect class="blka" x="670" y="40" width="130" height="56" rx="2"/>
+  <text class="lbl" x="735" y="64" text-anchor="middle">SUBTRACT</text>
+  <text class="lblm" x="735" y="82" text-anchor="middle">eq 24 + F1 form</text>
+
+  <path class="ax" d="M102 68 H118"/><path class="carf" d="M118 64 l9 4 l-9 4 z"/>
+  <path class="ax" d="M234 68 H250"/><path class="carf" d="M250 64 l9 4 l-9 4 z"/>
+  <path class="ax" d="M366 68 H382"/><path class="carf" d="M382 64 l9 4 l-9 4 z"/>
+  <path class="ax" d="M482 68 H498"/><path class="carf" d="M498 64 l9 4 l-9 4 z"/>
+  <path class="ax" d="M650 68 H666"/><path class="carf" d="M666 64 l9 4 l-9 4 z"/>
+
+  <!-- wrap -->
+  <path class="ax" d="M800 68 H850 V140 H56 V180"/>
+  <path class="carf" d="M52 180 l4 9 l4 -9 z"/>
+  <text class="lblm" x="452" y="132" text-anchor="middle">noisy phase carried through unchanged</text>
+
+  <!-- row 2 -->
+  <rect class="blka" x="10" y="190" width="112" height="56" rx="2"/>
+  <text class="lbl" x="66" y="214" text-anchor="middle">SMOOTH |X|</text>
+  <text class="lblm" x="66" y="232" text-anchor="middle">eq 30, W = 1, F4</text>
+
+  <rect class="blka" x="142" y="190" width="96" height="56" rx="2"/>
+  <text class="lbl" x="190" y="214" text-anchor="middle">IFFT 256</text>
+  <text class="lblm" x="190" y="232" text-anchor="middle">exp. 3-4</text>
+
+  <rect class="blkc" x="258" y="190" width="112" height="56" rx="2"/>
+  <text class="lblc" x="314" y="214" text-anchor="middle">DWT sym10</text>
+  <text class="lblm" x="314" y="232" text-anchor="middle">L = 2, exp. 5</text>
+
+  <rect class="blkc" x="390" y="190" width="150" height="56" rx="2"/>
+  <text class="lblc" x="465" y="214" text-anchor="middle">SHRINK DETAILS</text>
+  <text class="lblm" x="465" y="232" text-anchor="middle">eqs 4-7, 10, F2 + F3</text>
+
+  <rect class="blkc" x="560" y="190" width="96" height="56" rx="2"/>
+  <text class="lblc" x="608" y="214" text-anchor="middle">IDWT</text>
+  <text class="lblm" x="608" y="232" text-anchor="middle">one pair only</text>
+
+  <rect class="blk" x="676" y="190" width="104" height="56" rx="2"/>
+  <text class="lbl" x="728" y="214" text-anchor="middle">OVERLAP-ADD</text>
+  <text class="lblm" x="728" y="232" text-anchor="middle">exp. 2</text>
+
+  <rect class="blk" x="800" y="190" width="90" height="56" rx="2"/>
+  <text class="lbl" x="845" y="214" text-anchor="middle">LINE OUT</text>
+  <text class="lblm" x="845" y="232" text-anchor="middle">AIC3106</text>
+
+  <path class="ax" d="M122 218 H138"/><path class="carf" d="M138 214 l9 4 l-9 4 z"/>
+  <path class="ax" d="M238 218 H254"/><path class="carf" d="M254 214 l9 4 l-9 4 z"/>
+  <path class="ax" d="M370 218 H386"/><path class="carf" d="M386 214 l9 4 l-9 4 z"/>
+  <path class="ax" d="M540 218 H556"/><path class="carf" d="M556 214 l9 4 l-9 4 z"/>
+  <path class="ax" d="M656 218 H672"/><path class="carf" d="M672 214 l9 4 l-9 4 z"/>
+  <path class="ax" d="M780 218 H796"/><path class="carf" d="M796 214 l9 4 l-9 4 z"/>
+
+  <!-- approximation bypass -->
+  <path class="env" d="M314 246 V278 H608 V250"/>
+  <text class="lbls" x="461" y="296" text-anchor="middle">approximation band A passes unchanged (F3)</text>
+
+  <text class="lblm" x="10" y="326">Teal: spectral-subtraction stage. Orange: wavelet stage. F1-F4 mark where a finding from Section 4 simplifies the block.</text>
+</svg>
+<figcaption><b>Figure 1</b> &mdash; The enhancer as it will run on the C6748. Compared with [1], the
+iteration loop is replaced by its closed form (F1), the wavelet phase step by a sign (F2), the
+bilateral filter and the second DWT/IDWT pair are gone (F3), and smoothing works on magnitudes
+(F4).</figcaption>
+</figure>
+
+<h4>From whole-signal MATLAB to frame-by-frame C</h4>
+<div class="tw"><table>
+<caption>Every place our streaming version departs from [1], and why</caption>
+<thead><tr><th>Element of [1]</th><th>In [1]</th><th>In our system</th><th>Reason</th></tr></thead>
+<tbody>
+<tr><td>Noise average, eq. (22)</td><td>mean over all non-speech frames of the file</td><td>recursive average, &lambda; = 0.9</td><td>future frames are not available</td></tr>
+<tr><td>VAD threshold, eq. (21)</td><td>fixed E<sub>th</sub></td><td>3 &times; current noise energy</td><td>no single E<sub>th</sub> works for every level</td></tr>
+<tr><td>Minimum statistics, eq. (23)</td><td>running min, never rises</td><td>sliding-window min, 0.77 s [4]</td><td>Finding 5</td></tr>
+<tr><td>Iterations, eqs. (26)&ndash;(29)</td><td>K loops</td><td>closed form</td><td>Finding 1, exact</td></tr>
+<tr><td>Smoothing, eq. (30)</td><td>complex average</td><td>magnitude average, own phase</td><td>Finding 4, measured</td></tr>
+<tr><td>DWT input length N in &radic;(2 ln N)</td><td>whole signal</td><td>one 256-sample frame</td><td>streaming; thresholds per frame</td></tr>
+<tr><td>Bilateral + residual, eqs. (12)&ndash;(17)</td><td>two DWT/IDWT pairs + filter</td><td>one pair, coefficient domain</td><td>Finding 3, exact</td></tr>
+<tr><td>Unstated constants</td><td>&alpha;, &epsilon;, &gamma;, &alpha;<sub>L1</sub>, &beta;<sub>L2</sub> not given</td><td>grid search on sp01&ndash;sp05 only</td><td>sp06&ndash;sp30 stay held out</td></tr>
+</tbody></table></div>
+
+<h4>Operating point</h4>
+<dl class="kv">
+  <div><b>Sample rate</b><span>8&nbsp;kHz: NOIZEUS is recorded at 8&nbsp;kHz, the paper's complexity test uses 8&nbsp;kHz, and the AIC3106 supports it directly, so no resampling anywhere.</span></div>
+  <div><b>Frame / hop</b><span>N = 256 (32&nbsp;ms), M = 128 (16&nbsp;ms), sqrt-Hann analysis and synthesis, which sum exactly to 1 at 50&nbsp;% overlap.</span></div>
+  <div><b>Spectral stage</b><span>&alpha; = 2.0, &epsilon; = 0.05&middot;N&#770;<sub>min</sub>, K = 2, &gamma; = 1.2, W = 1 frame.</span></div>
+  <div><b>Wavelet stage</b><span>Sym10 (20 taps), 2 levels, periodic extension: 256 &rarr; 128 + 64 + 64 coefficients. &alpha;<sub>L1</sub> = 0.25, &beta;<sub>L2</sub> = 0.1.</span></div>
+  <div><b>Arithmetic</b><span>32-bit float first, since the C674x has hardware single precision. A Q15 version comes later only if time allows (Section 9), with word lengths chosen by the method of [15].</span></div>
+</dl>
+
+<h2 id="s6">Part II &nbsp;&middot;&nbsp; 6</h2>
+<h3>Platform, cost and latency budget</h3>
+<p class="dek">The point of this section is to show it fits before we build it. These are
+pessimistic paper estimates: one cycle per multiply-accumulate, no VLIW parallelism counted.
+Replacing them with time-stamp-counter measurements is part of the contribution.</p>
+
+<div class="tw"><table>
+<caption>Estimated cost per 16 ms frame. Budget: 456 MHz &times; 16 ms = 7.30 M cycles</caption>
+<thead><tr><th>Block</th><th>Work per frame</th><th class="m">Est. cycles</th></tr></thead>
+<tbody>
+<tr><td>Window + 256-pt real FFT</td><td>DSPLIB <span class="mono">DSPF_sp_fftSPxSP</span> on 128 complex points + split</td><td class="m">~3,000</td></tr>
+<tr><td>VAD, noise tracker, subtraction</td><td>129 bins: magnitude, recursive average, 4-way minimum, gain</td><td class="m">~6,000</td></tr>
+<tr><td>Magnitude smoothing (W = 1)</td><td>129 bins &times; 3 frames</td><td class="m">~500</td></tr>
+<tr><td>IFFT + overlap-add</td><td>as FFT, plus 256 multiply-adds</td><td class="m">~3,500</td></tr>
+<tr><td>DWT + IDWT, sym10, 2 levels</td><td>2 &times; (5,120 + 2,560) multiply-accumulates</td><td class="m">~15,400</td></tr>
+<tr><td>Thresholds</td><td>2 medians (128 and 64 values), variances, soft thresholds</td><td class="m">~6,000</td></tr>
+<tr><td><strong>Total, simplified hybrid</strong></td><td></td><td class="m"><strong>~34,000 (0.5 %)</strong></td></tr>
+<tr><td>Literal [1], for comparison</td><td>+ iteration loop, + bilateral (64 &times; 5 exp), + second DWT/IDWT pair</td><td class="m">~65,000 (0.9 %)</td></tr>
+</tbody></table></div>
+
+<div class="two">
+  <div>
+    <h5>Latency</h5>
+    <p>Algorithmic latency is one frame (32&nbsp;ms) plus the smoothing look-ahead of W hops
+    (16&nbsp;ms): <strong>48&nbsp;ms</strong>, plus the codec's own few samples. That is fine for
+    voice communication but long for a hearing aid. Showing the quality we lose by setting W = 0
+    (32&nbsp;ms) or using N = 128 is a cheap, useful extra result.</p>
+  </div>
+  <div>
+    <h5>Memory</h5>
+    <p>State is small: three 129-bin spectra for smoothing, noise and minimum-statistics arrays
+    (6 &times; 129 floats), one 256-sample frame, two 128-sample ping-pong buffers, twiddles and 40
+    wavelet taps. That is <strong>under 16&nbsp;KB</strong>, and all of it fits in the 256&nbsp;KB
+    L2. The map file will give the exact figure.</p>
+  </div>
+</div>
+
+<div class="box">
+  <span class="tag">So the core will be idle more than 99 % of the time</span>
+  <p>Speed is therefore not the result. The interesting numbers are <em>how much each stage
+  costs relative to the others</em>, what the findings save, and what quality we get per cycle.
+  The large headroom also means the method could move to a much smaller processor; the paper
+  mentions hearing aids, and our cycle counts can be scaled to one.</p>
+</div>

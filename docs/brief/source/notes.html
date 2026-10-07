@@ -1,0 +1,993 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Hybrid SS-DWT Brief</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&family=JetBrains+Mono:wght@400;700&display=swap">
+<style>
+/* ================= tokens : light ================= */
+:root{
+  --ground:#F3F6F7;
+  --surface:#FFFFFF;
+  --panel:#FAFCFC;
+  --ink:#15202A;
+  --body:#243440;
+  --muted:#55636F;
+  --faint:#8896A1;
+  --rule:#DAE2E6;
+  --rule-soft:#E7EDEF;
+  --rule-strong:#BCC9CF;
+  --accent:#0E5A69;
+  --accent-soft:#E2EEF0;
+  --carrier:#A94E17;
+  --carrier-soft:#F6EAE1;
+  --sideband:#1B7C89;
+  --warn:#8A5A05;
+  --warn-soft:#FAF1DE;
+
+  --measure:68ch;
+  --f-display:"Bricolage Grotesque","Helvetica Neue",Arial,sans-serif;
+  --f-body:"Source Serif 4",Georgia,"Times New Roman",serif;
+  --f-mono:"JetBrains Mono",ui-monospace,"SFMono-Regular",Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --ground:#0B1317;  --surface:#111B20; --panel:#0F181D;
+    --ink:#DEE8EC;     --body:#C3D0D6;    --muted:#93A2AB;  --faint:#6B7A83;
+    --rule:#212F36;    --rule-soft:#1A262C; --rule-strong:#334750;
+    --accent:#5AC4D4;  --accent-soft:#12242A;
+    --carrier:#E5945B; --carrier-soft:#2A1D14;
+    --sideband:#6BD0DC; --warn:#D8AC5A;    --warn-soft:#241D0F;
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#0B1317;  --surface:#111B20; --panel:#0F181D;
+  --ink:#DEE8EC;     --body:#C3D0D6;    --muted:#93A2AB;  --faint:#6B7A83;
+  --rule:#212F36;    --rule-soft:#1A262C; --rule-strong:#334750;
+  --accent:#5AC4D4;  --accent-soft:#12242A;
+  --carrier:#E5945B; --carrier-soft:#2A1D14;
+  --sideband:#6BD0DC; --warn:#D8AC5A;    --warn-soft:#241D0F;
+}
+
+/* ================= base ================= */
+*{ box-sizing:border-box; }
+body{
+  background:var(--ground); color:var(--body);
+  font-family:var(--f-body); font-size:17px; line-height:1.62;
+  -webkit-font-smoothing:antialiased; margin:0;
+}
+.shell{ max-width:1180px; margin:0 auto; padding:0 26px 110px; }
+h1,h2,h3,h4,h5{ font-family:var(--f-display); color:var(--ink); text-wrap:balance; }
+p,li{ max-width:var(--measure); }
+a{ color:var(--accent); }
+strong{ color:var(--ink); font-weight:600; }
+em{ font-style:italic; }
+
+/* ================= cover / masthead ================= */
+.mast{ padding:70px 0 34px; border-bottom:2px solid var(--ink); margin-bottom:6px; }
+.eyebrow{
+  font-family:var(--f-mono); font-size:11.5px; letter-spacing:.18em;
+  text-transform:uppercase; color:var(--carrier); margin:0 0 22px;
+}
+.mast h1{
+  font-size:clamp(44px,7.4vw,80px); line-height:.94; letter-spacing:-.03em;
+  margin:0 0 20px; font-weight:700;
+}
+.mast h1 .sub{ display:block; font-size:.46em; letter-spacing:-.012em; color:var(--muted); margin-top:.34em; }
+.standfirst{ font-size:19px; color:var(--muted); max-width:60ch; margin:0 0 30px; }
+.srcs{
+  display:flex; flex-wrap:wrap; gap:24px;
+  font-family:var(--f-mono); font-size:11.5px; line-height:1.55; color:var(--muted);
+  border-top:1px solid var(--rule); padding-top:16px;
+}
+.srcs b{ display:block; color:var(--accent); font-weight:700; letter-spacing:.08em;
+         text-transform:uppercase; font-size:10px; margin-bottom:3px; }
+.srcs div{ max-width:34ch; }
+
+/* ================= contents rail ================= */
+.rail-brand{ font-family:var(--f-display); font-weight:700; font-size:22px;
+             letter-spacing:-.02em; color:var(--ink); }
+.rail-sub{ font-family:var(--f-mono); font-size:10.5px; letter-spacing:.14em;
+           text-transform:uppercase; color:var(--faint); margin:6px 0 26px; }
+.rail h4{ font-family:var(--f-mono); font-size:10px; letter-spacing:.15em;
+          text-transform:uppercase; color:var(--accent); margin:26px 0 10px; font-weight:700; }
+.rail ol{ list-style:none; margin:0; padding:0; }
+.rail li{ margin:0; }
+.rail a{ display:flex; gap:11px; text-decoration:none; color:var(--body); font-size:14px;
+         padding:5px 0; border-bottom:1px solid var(--rule-soft); }
+.rail a:hover{ color:var(--accent); }
+.rail a .n{ color:var(--carrier); font-family:var(--f-mono); font-size:11.5px;
+            font-variant-numeric:tabular-nums; min-width:22px; font-weight:700; padding-top:2px; }
+
+@media (min-width:1000px){
+  .shell{ display:grid; grid-template-columns:250px minmax(0,1fr); column-gap:56px;
+          grid-template-areas:"mast mast" "rail body"; align-items:start; }
+  .mast{ grid-area:mast; }
+  .rail{ grid-area:rail; position:sticky; top:26px; max-height:calc(100vh - 52px);
+         overflow-y:auto; padding-top:32px; }
+  main{ grid-area:body; min-width:0; }
+}
+
+/* ================= headings in the body ================= */
+.wrap{ padding-top:34px; }
+h2{
+  font-family:var(--f-mono); font-size:11px; font-weight:700; letter-spacing:.18em;
+  text-transform:uppercase; color:var(--ink);
+  border-top:3px solid var(--ink); border-bottom:1px solid var(--rule);
+  padding:10px 0; margin:74px 0 26px;
+}
+h2:first-of-type{ margin-top:0; }
+h3{ font-size:31px; line-height:1.1; letter-spacing:-.022em; margin:44px 0 4px; font-weight:700; }
+h4{ font-size:19px; letter-spacing:-.012em; margin:30px 0 4px; font-weight:700; }
+h5{ font-family:var(--f-mono); font-size:11px; letter-spacing:.13em; text-transform:uppercase;
+    color:var(--carrier); margin:24px 0 4px; font-weight:700; }
+.dek{ font-size:17.5px; color:var(--muted); margin:6px 0 22px; max-width:62ch; }
+
+/* ================= figures ================= */
+figure{
+  margin:26px 0; padding:20px 20px 12px; background:var(--surface);
+  border:1px solid var(--rule); border-radius:2px;
+}
+figure > svg{ display:block; width:100%; max-width:100%; height:auto; color:var(--ink); }
+figcaption mjx-container svg{ width:auto; height:auto; }
+figcaption{ font-size:13.5px; color:var(--muted); margin-top:12px; padding-top:10px;
+            border-top:1px solid var(--rule-soft); max-width:none; }
+figcaption b{ font-family:var(--f-mono); font-size:10.5px; letter-spacing:.12em;
+              text-transform:uppercase; color:var(--carrier); font-weight:700; }
+
+/* svg roles */
+.ax{ stroke:currentColor; stroke-width:1.1; fill:none; }
+.gl{ stroke:var(--rule-strong); stroke-width:.8; fill:none; stroke-dasharray:3 3; }
+.sig{ stroke:currentColor; stroke-width:1.6; fill:none; }
+.env{ stroke:var(--sideband); stroke-width:1.2; fill:none; stroke-dasharray:4 3; }
+.car{ stroke:var(--carrier); stroke-width:2.2; fill:none; }
+.carf{ fill:var(--carrier); }
+.sb{ stroke:var(--sideband); stroke-width:2.2; fill:none; }
+.sbf{ fill:var(--sideband); }
+.blk{ fill:var(--panel); stroke:currentColor; stroke-width:1.1; }
+.blkw{ fill:none; stroke:currentColor; stroke-width:1.1; }
+.blka{ fill:var(--accent-soft); stroke:var(--accent); stroke-width:1.2; }
+.blkc{ fill:var(--carrier-soft); stroke:var(--carrier); stroke-width:1.2; }
+.tri{ fill:var(--sideband); fill-opacity:.22; stroke:var(--sideband); stroke-width:1.2; }
+.trik{ fill:currentColor; fill-opacity:.12; stroke:currentColor; stroke-width:1.2; }
+.lbl{ font-family:var(--f-mono); font-size:11px; fill:currentColor; }
+.lblc{ font-family:var(--f-mono); font-size:11px; fill:var(--carrier); }
+.lbls{ font-family:var(--f-mono); font-size:11px; fill:var(--sideband); }
+.lblm{ font-family:var(--f-mono); font-size:10px; fill:var(--muted); }
+.ital{ font-family:var(--f-body); font-style:italic; font-size:12px; fill:currentColor; }
+
+/* ================= tables ================= */
+.tw{ margin:24px 0; overflow-x:auto; border:1px solid var(--rule); background:var(--surface); }
+table{ border-collapse:collapse; width:100%; font-size:14px; }
+caption{ caption-side:top; text-align:left; font-family:var(--f-mono); font-size:11px;
+         letter-spacing:.1em; text-transform:uppercase; color:var(--carrier);
+         padding:12px 14px 8px; font-weight:700; }
+th{ text-align:left; font-family:var(--f-mono); font-size:10.5px; letter-spacing:.07em;
+    text-transform:uppercase; color:var(--muted); font-weight:700;
+    border-bottom:1px solid var(--rule-strong); padding:9px 12px; vertical-align:bottom; }
+td{ padding:8px 12px; border-bottom:1px solid var(--rule-soft); vertical-align:top; color:var(--body); }
+tr:last-child td{ border-bottom:0; }
+td.m, th.m, .mono{ font-family:var(--f-mono); font-size:12.5px; font-variant-numeric:tabular-nums; }
+td strong{ color:var(--ink); }
+
+/* ================= call-outs ================= */
+.box{
+  margin:24px 0; padding:16px 18px; background:var(--accent-soft);
+  border-left:3px solid var(--accent); font-size:16px;
+}
+.box.warn{ background:var(--warn-soft); border-left-color:var(--warn); }
+.box.exam{ background:var(--carrier-soft); border-left-color:var(--carrier); }
+.box p{ max-width:none; }
+.box p:first-child{ margin-top:0; }
+.box p:last-child{ margin-bottom:0; }
+.box .tag{ display:block; font-family:var(--f-mono); font-size:10px; letter-spacing:.15em;
+           text-transform:uppercase; color:var(--accent); font-weight:700; margin-bottom:6px; }
+.box.warn .tag{ color:var(--warn); }
+.box.exam .tag{ color:var(--carrier); }
+
+.kv{ margin:22px 0; border-top:1px solid var(--rule-strong); }
+.kv div{ display:grid; grid-template-columns:190px minmax(0,1fr); gap:16px;
+         padding:8px 0; border-bottom:1px solid var(--rule-soft); }
+.kv dt, .kv b{ font-family:var(--f-mono); font-size:12px; color:var(--carrier); font-weight:700; }
+.kv span{ color:var(--body); }
+
+.two{ display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:22px; margin:22px 0; }
+.two > div{ min-width:0; }
+.two h5{ margin-top:0; }
+.two p{ max-width:none; }
+
+.code{ margin:22px 0; border:1px solid var(--rule); background:var(--surface); }
+.code .hd{ font-family:var(--f-mono); font-size:10.5px; letter-spacing:.1em;
+           text-transform:uppercase; color:var(--muted); padding:8px 14px;
+           border-bottom:1px solid var(--rule-soft); }
+.code pre{ margin:0; padding:12px 14px; font-family:var(--f-mono); font-size:12.5px;
+           font-variant-ligatures:none;
+           line-height:1.6; overflow-x:auto; color:var(--body); }
+
+ol.steps{ counter-reset:st; list-style:none; padding:0; margin:20px 0; }
+ol.steps > li{ counter-increment:st; position:relative; padding-left:34px; margin-bottom:12px; }
+ol.steps > li::before{
+  content:counter(st); position:absolute; left:0; top:2px;
+  font-family:var(--f-mono); font-size:11px; font-weight:700; color:var(--carrier);
+  border:1px solid var(--rule-strong); border-radius:50%;
+  width:22px; height:22px; display:grid; place-items:center;
+}
+ul.tight li{ margin-bottom:6px; }
+
+.endnote{ margin-top:44px; padding-top:16px; border-top:1px solid var(--rule);
+          font-size:14px; color:var(--muted); }
+.endnote p{ max-width:none; }
+
+mjx-container[display="true"]{ overflow-x:auto; overflow-y:hidden; }
+mjx-container{ color:var(--ink); }
+
+/* reference list */
+ol.refs{ list-style:none; counter-reset:rf; padding:0; margin:20px 0; }
+ol.refs > li{ counter-increment:rf; position:relative; padding-left:44px; margin-bottom:14px;
+              font-size:15px; max-width:none; }
+ol.refs > li::before{
+  content:"[" counter(rf) "]"; position:absolute; left:0; top:1px;
+  font-family:var(--f-mono); font-size:11.5px; font-weight:700; color:var(--carrier);
+}
+ol.refs .doi{ font-family:var(--f-mono); font-size:11.5px; color:var(--accent); }
+.tagrow{ display:flex; flex-wrap:wrap; gap:8px; margin:14px 0 4px; }
+.pill{ font-family:var(--f-mono); font-size:10px; letter-spacing:.1em; text-transform:uppercase;
+       font-weight:700; padding:4px 9px; border:1px solid var(--rule-strong); color:var(--muted); }
+.pill.ok{ border-color:var(--sideband); color:var(--sideband); }
+.pill.hot{ border-color:var(--carrier); color:var(--carrier); }
+</style>
+</head>
+<body>
+<div class="shell">
+
+
+<header class="mast">
+  <p class="eyebrow">EC1311 Digital Signal Processing Lab &nbsp;&middot;&nbsp; Mini-project problem statement &nbsp;&middot;&nbsp; October 2026</p>
+  <h1>Hybrid Speech<br>Enhancement, Live<span class="sub">Real-time DWT + spectral subtraction on the TMS320C6748</span></h1>
+  <p class="standfirst">A 2025 <em>IEEE Access</em> paper combines an improved spectral subtractor with a
+  wavelet denoiser and reports strong PESQ and STOI gains, but only in offline MATLAB. By the paper's
+  own timing it runs about three times slower than real time. We propose to take this method onto a
+  456&nbsp;MHz DSP, make it stream frame by frame through the board's audio codec, measure what each
+  stage costs in cycles, and find out whether the wavelet half earns its keep. This brief sets out
+  the problem, what a close reading of the paper turned up, the system we will build, preliminary
+  results from our reference model, and a four-week plan.</p>
+  <div class="srcs">
+    <div><b>Anchor paper</b>Y. Iqbal <i>et al.</i>, &ldquo;A Hybrid Speech Enhancement Technique Based on DWT and Spectral Subtraction,&rdquo; <i>IEEE Access</i> 13, 2025. doi:10.1109/ACCESS.2025.3546434</div>
+    <div><b>Target hardware</b>TI TMDSLCDK6748: TMS320C6748 C674x floating-point DSP at 456&nbsp;MHz, TLV320AIC3106 codec, XDS100v3 emulator.</div>
+    <div><b>Toolchain</b>Code Composer Studio 12.8, TI C6000 compiler 8.3.12. Python reference model and scoring (PESQ P.862, STOI).</div>
+    <div><b>Scope</b>Team of three, four weeks to the demo and a six-page IEEE-format paper.</div>
+  </div>
+</header>
+
+<aside class="rail">
+  <div class="rail-brand">Problem-statement brief</div>
+  <div class="rail-sub">4 parts &middot; 5 figures &middot; 12 sections</div>
+  <nav>
+    <h4>Part I &mdash; The problem</h4>
+    <ol>
+      <li><a href="#s1"><span class="n">1</span><span>Problem statement</span></a></li>
+      <li><a href="#s2"><span class="n">2</span><span>Why this problem</span></a></li>
+      <li><a href="#s3"><span class="n">3</span><span>The anchor paper, exactly</span></a></li>
+    </ol>
+    <h4>Part II &mdash; What we will build</h4>
+    <ol>
+      <li><a href="#s4"><span class="n">4</span><span>Reading the paper closely: five findings</span></a></li>
+      <li><a href="#s5"><span class="n">5</span><span>The streaming system</span></a></li>
+      <li><a href="#s6"><span class="n">6</span><span>Platform, cost and latency budget</span></a></li>
+      <li><a href="#s7"><span class="n">7</span><span>Preliminary results</span></a></li>
+    </ol>
+    <h4>Part III &mdash; How we will deliver it</h4>
+    <ol>
+      <li><a href="#s8"><span class="n">8</span><span>Objectives, contributions, deliverables</span></a></li>
+      <li><a href="#s9"><span class="n">9</span><span>Four-week phase plan</span></a></li>
+      <li><a href="#s10"><span class="n">10</span><span>Team split and evaluation protocol</span></a></li>
+      <li><a href="#s11"><span class="n">11</span><span>Risks</span></a></li>
+    </ol>
+    <h4>Part IV &mdash; Reference</h4>
+    <ol>
+      <li><a href="#s12"><span class="n">12</span><span>References</span></a></li>
+    </ol>
+  </nav>
+</aside>
+
+<main>
+<div class="wrap">
+
+<script>
+window.MathJax = {
+  tex: {
+    inlineMath: [['\\(', '\\)']],
+    displayMath: [['\\[', '\\]']],
+    tags: 'ams'
+  },
+  svg: { fontCache: 'global', scale: 0.95 },
+  options: { skipHtmlTags: ['script','noscript','style','textarea','pre','code'] }
+};
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/3.2.2/es5/tex-svg.js"></script>
+
+
+<h2 id="s1">Part I &nbsp;&middot;&nbsp; 1</h2>
+<h3>Problem statement</h3>
+<p class="dek">One paragraph to read out, then the three questions the project has to answer.</p>
+
+<div class="box exam">
+  <span class="tag">The problem statement</span>
+  <p><strong>Design, implement and evaluate a real-time, single-channel speech enhancement system
+  on the TMS320C6748 DSP, based on the hybrid spectral-subtraction and discrete-wavelet-transform
+  (SS&ndash;DWT) method of Iqbal <i>et al.</i> (IEEE Access, 2025) [1].</strong> That method is
+  published only as an offline MATLAB algorithm working on whole recordings, and its reported
+  processing time is about three times longer than the audio it processes. We will reformulate it
+  as a causal, frame-by-frame algorithm, simplify it where the published equations turn out to be
+  algebraically redundant, run it live on the LCDK's audio codec, and report its speech quality
+  (PESQ, STOI, segmental SNR) next to its measured cost on the board (cycles per frame, memory and
+  latency) for each stage, against classical baselines.</p>
+</div>
+
+<h4>The three questions the results must answer</h4>
+<ol class="steps">
+  <li><strong>Can it run in real time on a 456&nbsp;MHz DSP, and with how much margin?</strong> The
+  paper never says what its method costs on any embedded target. We will report measured cycles per
+  16&nbsp;ms frame and the percentage of the real-time budget used.</li>
+  <li><strong>What does the streaming reformulation cost in quality?</strong> The paper sets its
+  thresholds from statistics of the whole signal. A real-time system only sees the current frame and
+  the past. We will measure the PESQ and STOI lost (or not lost) by going causal.</li>
+  <li><strong>Is the wavelet stage worth its cycles?</strong> The hybrid's whole argument is that DWT
+  after SS beats SS alone. On hardware this becomes a trade-off: <em>z</em> PESQ gained for
+  <em>w</em>&nbsp;% more cycles. The authors cannot answer this, because they never measured
+  cost.</li>
+</ol>
+
+<div class="tagrow">
+  <span class="pill hot">Anchor: IEEE Access 2025</span>
+  <span class="pill ok">Open access, full text read</span>
+  <span class="pill ok">Hardware risk: low</span>
+  <span class="pill">Lab experiments reused: 2, 3, 4, 5</span>
+</div>
+
+<h2 id="s2">Part I &nbsp;&middot;&nbsp; 2</h2>
+<h3>Why this problem</h3>
+<p class="dek">Noisy speech is the everyday case for hearing aids, phones and voice interfaces, and
+the classical fixes each break in their own way.</p>
+
+<p>A single microphone picks up speech plus whatever else is in the room: babble in a canteen,
+engine noise in a car, traffic in the street. A hearing aid amplifies all of it, and hearing-aid
+users name background noise as their main complaint. Deep networks now lead the speech-enhancement
+literature, but they need millions of parameters, which rules them out on a lab DSP with no training
+pipeline. Classical methods are still what fits on small, low-power processors, and recent work keeps
+pushing on exactly that constraint: streaming accelerators with very little on-chip memory [9],
+causal low-latency models for hearing aids [10, 13] and low-complexity networks [14].</p>
+
+<div class="two">
+  <div>
+    <h5>Spectral subtraction</h5>
+    <p>Spectral subtraction [2, 3] estimates the noise spectrum and subtracts it from every frame. It
+    is cheap and works well on steady noise. Its known failure is <em>musical noise</em>: bins where
+    the noise estimate happens to be low survive as short tonal blips that warble from frame to
+    frame. Listeners find these more annoying than the original noise.</p>
+  </div>
+  <div>
+    <h5>Wavelet thresholding</h5>
+    <p>Wavelet shrinkage [5] splits the signal into octave bands and shrinks small coefficients
+    towards zero. It handles transients well, but a single global threshold also removes quiet
+    speech, and the right threshold depends on the noise type and level. The choice of wavelet
+    matters too, and is still being studied [12]; hardware wavelet denoisers with adaptive thresholds are an active topic as well [11].</p>
+  </div>
+</div>
+
+<p>Iqbal <i>et al.</i> [1] combine the two so that each covers the other's weakness: an improved SS
+lowers the average noise floor first, then a DWT stage cleans up the residual and the musical noise
+the SS leaves behind. Their numbers are strong (Section 3). What is missing is any evidence that
+the method works as an embedded, real-time system, which is the setting the paper itself says it
+is for.</p>
+
+<div class="box">
+  <span class="tag">Why this fits EC1311</span>
+  <p>The method is built from experiments in this lab. Framing, windowing and overlap-add are
+  experiment&nbsp;2 (linear and circular convolution, overlap-add). The 256-point FFT and IFFT are
+  experiments&nbsp;3&ndash;4. A DWT level is just a low-pass and a high-pass FIR filter followed by
+  decimation by two, which is experiment&nbsp;5. The one new element is how the pieces are put
+  together.</p>
+</div>
+
+<h2 id="s3">Part I &nbsp;&middot;&nbsp; 3</h2>
+<h3>The anchor paper, exactly</h3>
+<p class="dek">Summarised from the full text (open access, CC&nbsp;BY&nbsp;4.0), not the abstract.
+Equation numbers below are the paper's own.</p>
+
+<div class="box">
+  <span class="tag">Reference [1]</span>
+  <p>Y. Iqbal, T. Zhang, T. S. Gunawan, A. Pratondo, X. Zhao, Y. Geng, M. Kartiwi, N. Saleem and S.
+  Bourouis, <strong>&ldquo;A Hybrid Speech Enhancement Technique Based on Discrete Wavelet Transform
+  and Spectral Subtraction,&rdquo;</strong> <em>IEEE Access</em>, vol. 13, pp. 39765&ndash;39781,
+  2025. Published 27 February 2025. <span class="doi">doi:10.1109/ACCESS.2025.3546434</span></p>
+</div>
+
+<h4>Stage 1: improved spectral subtraction (Sec. III-B)</h4>
+<p>Each frame is transformed with the STFT and split into magnitude and phase (eqs. 18&ndash;19). A
+voice-activity detector compares the frame energy \(E_i=\sum_f |X_i(f)|^2\) with a threshold
+(eqs. 20&ndash;21). Frames classed as noise are averaged into a noise spectrum \(\hat N(f)\)
+(eq. 22), which is then refined by a minimum-statistics rule
+\(\hat N_{\min}(f)=\min\{\hat N_{\min}(f),\hat N(f)\}\) (eq. 23). The magnitude is then reduced by
+over-subtraction with a floor,</p>
+\[|X_{\text{pre},i}(f)| = \max\!\left(|X_i(f)|-\alpha\,\hat N_{\min}(f),\;\epsilon\right)\qquad(24)\]
+<p>and recombined with the noisy phase (eq. 25). Next comes an iterative refinement: \(\alpha\) is
+raised by a factor \(\gamma&gt;1\) each pass, the residual \(R_i=X_i-\tilde X_i\) is itself
+spectrally subtracted, and the result is added back (eqs. 26&ndash;29). Finally, spectra are
+averaged over \(2W+1\) neighbouring frames to suppress musical noise (eq. 30), followed by the
+inverse STFT and overlap-add (eqs. 31&ndash;32).</p>
+
+<h4>Stage 2: DWT with adaptive thresholds (Sec. III-A)</h4>
+<p>The SS output is decomposed to \(L=2\) levels. The paper tries Sym5, Sym10 and Bior1.1, and Sym10
+gives the best results (eq. 1). For the adaptive-threshold variant (DWT-AT), each detail band gets
+a universal threshold \(\tau=\sigma\sqrt{2\ln N}\) with \(\sigma=\mathrm{median}|D|/0.6745\)
+(eqs. 5&ndash;6). It is applied as L1&ndash;L2 regularised shrinkage,</p>
+\[\hat D(l,m)=\frac{\max\!\left(|D(l,m)|-\alpha\,\tau(l,m),\,0\right)}{1+\beta}\qquad(4)\]
+<p>then the threshold is rescaled by the band's standard deviation (eq. 7), and a
+&ldquo;phase-aware&rdquo; soft threshold is applied to the coefficient magnitudes (eqs. 8&ndash;11).
+The approximation band is smoothed by a 1-D bilateral (&ldquo;spatial and intensity&rdquo;) filter
+(eq. 12). After the inverse DWT (eq. 13), the residual \(R=x-x_{\text{den}}\) is decomposed again,
+its details are soft-thresholded, and it is added back: \(s=x_{\text{den}}+R_{\text{refined}}\)
+(eqs. 14&ndash;17).</p>
+
+<h4>What the paper reports</h4>
+<div class="tw"><table>
+<caption>Headline numbers from [1], Sym10 wavelet</caption>
+<thead><tr><th>Experiment</th><th>Data</th><th>Best result (method)</th></tr></thead>
+<tbody>
+<tr><td>Tables 1&ndash;2</td><td>7&nbsp;s recording + pink / siren noise</td><td class="m">SDR 34.15&nbsp;dB, STOI 0.98, PESQ 3.84 (SS-DWT<sub>AT</sub>)</td></tr>
+<tr><td>Table 4</td><td>TIMIT, white noise, &minus;10 to 20&nbsp;dB</td><td class="m">+11.4 to +11.6&nbsp;dB SNR at &minus;10&nbsp;dB input</td></tr>
+<tr><td>Table 7</td><td>TIMIT + AURORA-2 babble</td><td class="m">PESQ 2.91 at &minus;5&nbsp;dB, +1.56 MOS over noisy</td></tr>
+<tr><td>Table 8</td><td>NOIZEUS sp26, babble 5&nbsp;dB, 8&nbsp;kHz</td><td class="m">7.83&nbsp;s processing time, MATLAB</td></tr>
+</tbody></table></div>
+
+<div class="box warn">
+  <span class="tag">The gap, in the paper's own words and numbers</span>
+  <p><strong>No embedded implementation, no cycle counts, no latency.</strong> The one cost figure in
+  the paper is Table&nbsp;8: 7.83&nbsp;s of MATLAB processing for NOIZEUS sentence sp26. We measured
+  that file at 2.49&nbsp;s of audio, so the published implementation runs at about
+  <strong>3.1&times; slower than real time</strong>. The paper still calls the method suitable
+  &ldquo;for real-time applications&rdquo;, and its conclusion lists implementation &ldquo;in &hellip;
+  mobile devices and hearing aids&rdquo; as future work. Our project is that future work, done and
+  measured.</p>
+</div>
+
+
+<h2 id="s4">Part II &nbsp;&middot;&nbsp; 4</h2>
+<h3>Reading the paper closely: five findings</h3>
+<p class="dek">We implemented every equation of [1] literally before simplifying anything. Five
+things came out of that, three of which are exact algebraic simplifications that remove whole
+stages from the embedded version at no cost in output.</p>
+
+<p>These findings are why this proposal is not just &ldquo;port a MATLAB script to C&rdquo;. Each
+one is checked numerically in our reference model (<span class="mono">model/hybrid.py</span>,
+function <span class="mono">check_findings</span>) on real NOIZEUS speech. The differences quoted
+are the largest absolute sample difference between the literal and simplified outputs, on signals
+of amplitude about 0.3.</p>
+
+<h4>Finding 1: the iterative refinement is a constant offset</h4>
+<p>In eqs. (26)&ndash;(29), the residual after the first subtraction has magnitude
+\(|R|=|X|-|X_{\text{pre}}|\), which is at most \(\alpha\hat N_{\min}\). The refinement subtracts
+\(\alpha_t\hat N_{\min}\) from it, with \(\alpha_t=\gamma\alpha&gt;\alpha\), so eq. (28) always
+falls to its floor \(\epsilon\). Every iteration therefore adds exactly \(\epsilon\), and the whole
+loop reduces to</p>
+\[X_{\text{final}}=\left(|X_{\text{pre}}|+K\epsilon\right)e^{j\phi}\qquad\text{(K iterations)}\]
+<p><strong>Checked:</strong> literal and closed form differ by at most \(5.6\times10^{-17}\). On the
+DSP this removes two complex subtractions, two magnitudes and two comparisons per bin per
+iteration.</p>
+
+<h4>Finding 2: &ldquo;phase-aware&rdquo; wavelet thresholding is ordinary soft thresholding</h4>
+<p>Eqs. (8)&ndash;(11) split each DWT coefficient into magnitude and phase, threshold the
+magnitude, then put the phase back. The DWT of a real signal has real coefficients, so the phase is
+either 0 or \(\pi\) and \(e^{j\phi}\) is just the sign. The step is exactly
+\(\operatorname{sign}(D)\max(|D|-T,0)\), Donoho's soft threshold [5]. No <span class="mono">atan2</span>,
+<span class="mono">cos</span> or <span class="mono">sin</span> is needed on the board.</p>
+
+<h4>Finding 3: residual fusion cancels the bilateral filter, and needs no second DWT</h4>
+<p>Eq. (16) rebuilds the residual from its <em>unmodified</em> approximation band. The DWT is linear,
+and with periodic extension it is orthogonal, so the residual's approximation band is exactly
+\(A-\hat A\). The final output's approximation band is then \(\hat A+(A-\hat A)=A\): the bilateral
+filter of eq. (12) has no effect on the output at all. The same argument puts the whole residual
+branch in the coefficient domain:</p>
+\[s=\mathrm{IDWT}\!\left(A,\;\hat D+\operatorname{soft}\!\left(D-\hat D,\;\tau\right)\right)\]
+<p>So eqs. (12)&ndash;(17) need <strong>one</strong> DWT/IDWT pair instead of two, and no bilateral
+filter. <strong>Checked:</strong> with and without the bilateral filter the outputs differ by at
+most \(3.1\times10^{-16}\), and the coefficient-domain form matches the literal two-transform chain
+to \(1.6\times10^{-14}\).</p>
+
+<h4>Finding 4: smoothing complex spectra across frames cancels half the bins</h4>
+<p>Eq. (30) averages the <em>complex</em> spectra of neighbouring frames. With the usual 50&nbsp;%
+overlap (hop \(M=N/2\)), a steady component in bin \(k\) advances in phase by \(2\pi kM/N=\pi k\)
+from one frame to the next. Every odd bin flips sign between frames, and averaging cancels it. We
+measured this on the tuning set: literal complex smoothing gives PESQ 1.77 and STOI 0.68, while
+smoothing magnitudes and keeping each frame's own phase gives PESQ 1.92 and STOI 0.78. We use
+magnitude smoothing and will state the change.</p>
+
+<h4>Finding 5: two equations that cannot work as written in a streaming system</h4>
+<ul class="tight">
+  <li><strong>Eq. (23)</strong>, \(\hat N_{\min}=\min\{\hat N_{\min},\hat N\}\), can only ever
+  decrease, so the noise estimate can never follow noise that gets louder. We replace it with
+  Martin's sliding-window minimum [4]: four sub-windows of 12 frames, 0.77&nbsp;s in all.</li>
+  <li><strong>Eq. (7)</strong> multiplies a threshold that is already in signal units by the
+  coefficients' standard deviation. The result changes with the input's scale, so the same speech
+  gives different thresholds as 16-bit integers and as floats in \([-1,1]\). We follow the
+  paper's MATLAB convention (floats in \([-1,1]\)) and report it. This matters for the fixed-point
+  version.</li>
+</ul>
+
+<div class="box exam">
+  <span class="tag">What these findings buy the project</span>
+  <p>Before writing a line of DSP code, the embedded version already drops the iteration loop, the
+  bilateral filter, half of the wavelet transforms and every trigonometric call from the DWT stage,
+  and each removal is proven exact. We will measure the cycles saved on the board, literal against
+  simplified, as a row of the results table. This analysis is our own and is not in [1].</p>
+</div>
+
+
+<h2 id="s5">Part II &nbsp;&middot;&nbsp; 5</h2>
+<h3>The streaming system</h3>
+<p class="dek">Every 16&nbsp;ms, 128 new samples arrive from the codec and one 256-sample frame goes
+through both stages. The DWT stage runs on each frame <em>inside</em> the overlap-add loop, so the
+synthesis window crossfades away any edge effects at frame boundaries.</p>
+
+<figure>
+<svg viewBox="0 0 900 340" role="img" aria-label="Block diagram of the streaming hybrid enhancer">
+  <!-- row 1: codec to SS -->
+  <rect class="blk" x="10" y="40" width="92" height="56" rx="2"/>
+  <text class="lbl" x="56" y="64" text-anchor="middle">LINE IN</text>
+  <text class="lblm" x="56" y="82" text-anchor="middle">AIC3106 8 kHz</text>
+
+  <rect class="blk" x="122" y="40" width="112" height="56" rx="2"/>
+  <text class="lbl" x="178" y="64" text-anchor="middle">PING-PONG</text>
+  <text class="lblm" x="178" y="82" text-anchor="middle">128-sample hop</text>
+
+  <rect class="blk" x="254" y="40" width="112" height="56" rx="2"/>
+  <text class="lbl" x="310" y="64" text-anchor="middle">FRAME 256</text>
+  <text class="lblm" x="310" y="82" text-anchor="middle">sqrt-Hann</text>
+
+  <rect class="blka" x="386" y="40" width="96" height="56" rx="2"/>
+  <text class="lbl" x="434" y="64" text-anchor="middle">FFT 256</text>
+  <text class="lblm" x="434" y="82" text-anchor="middle">exp. 3-4</text>
+
+  <rect class="blka" x="502" y="40" width="148" height="56" rx="2"/>
+  <text class="lbl" x="576" y="64" text-anchor="middle">VAD + NOISE</text>
+  <text class="lblm" x="576" y="82" text-anchor="middle">eqs 20-23, window min</text>
+
+  <rect class="blka" x="670" y="40" width="130" height="56" rx="2"/>
+  <text class="lbl" x="735" y="64" text-anchor="middle">SUBTRACT</text>
+  <text class="lblm" x="735" y="82" text-anchor="middle">eq 24 + F1 form</text>
+
+  <path class="ax" d="M102 68 H118"/><path class="carf" d="M118 64 l9 4 l-9 4 z"/>
+  <path class="ax" d="M234 68 H250"/><path class="carf" d="M250 64 l9 4 l-9 4 z"/>
+  <path class="ax" d="M366 68 H382"/><path class="carf" d="M382 64 l9 4 l-9 4 z"/>
+  <path class="ax" d="M482 68 H498"/><path class="carf" d="M498 64 l9 4 l-9 4 z"/>
+  <path class="ax" d="M650 68 H666"/><path class="carf" d="M666 64 l9 4 l-9 4 z"/>
+
+  <!-- wrap -->
+  <path class="ax" d="M800 68 H850 V140 H56 V180"/>
+  <path class="carf" d="M52 180 l4 9 l4 -9 z"/>
+  <text class="lblm" x="452" y="132" text-anchor="middle">noisy phase carried through unchanged</text>
+
+  <!-- row 2 -->
+  <rect class="blka" x="10" y="190" width="112" height="56" rx="2"/>
+  <text class="lbl" x="66" y="214" text-anchor="middle">SMOOTH |X|</text>
+  <text class="lblm" x="66" y="232" text-anchor="middle">eq 30, W = 1, F4</text>
+
+  <rect class="blka" x="142" y="190" width="96" height="56" rx="2"/>
+  <text class="lbl" x="190" y="214" text-anchor="middle">IFFT 256</text>
+  <text class="lblm" x="190" y="232" text-anchor="middle">exp. 3-4</text>
+
+  <rect class="blkc" x="258" y="190" width="112" height="56" rx="2"/>
+  <text class="lblc" x="314" y="214" text-anchor="middle">DWT sym10</text>
+  <text class="lblm" x="314" y="232" text-anchor="middle">L = 2, exp. 5</text>
+
+  <rect class="blkc" x="390" y="190" width="150" height="56" rx="2"/>
+  <text class="lblc" x="465" y="214" text-anchor="middle">SHRINK DETAILS</text>
+  <text class="lblm" x="465" y="232" text-anchor="middle">eqs 4-7, 10, F2 + F3</text>
+
+  <rect class="blkc" x="560" y="190" width="96" height="56" rx="2"/>
+  <text class="lblc" x="608" y="214" text-anchor="middle">IDWT</text>
+  <text class="lblm" x="608" y="232" text-anchor="middle">one pair only</text>
+
+  <rect class="blk" x="676" y="190" width="104" height="56" rx="2"/>
+  <text class="lbl" x="728" y="214" text-anchor="middle">OVERLAP-ADD</text>
+  <text class="lblm" x="728" y="232" text-anchor="middle">exp. 2</text>
+
+  <rect class="blk" x="800" y="190" width="90" height="56" rx="2"/>
+  <text class="lbl" x="845" y="214" text-anchor="middle">LINE OUT</text>
+  <text class="lblm" x="845" y="232" text-anchor="middle">AIC3106</text>
+
+  <path class="ax" d="M122 218 H138"/><path class="carf" d="M138 214 l9 4 l-9 4 z"/>
+  <path class="ax" d="M238 218 H254"/><path class="carf" d="M254 214 l9 4 l-9 4 z"/>
+  <path class="ax" d="M370 218 H386"/><path class="carf" d="M386 214 l9 4 l-9 4 z"/>
+  <path class="ax" d="M540 218 H556"/><path class="carf" d="M556 214 l9 4 l-9 4 z"/>
+  <path class="ax" d="M656 218 H672"/><path class="carf" d="M672 214 l9 4 l-9 4 z"/>
+  <path class="ax" d="M780 218 H796"/><path class="carf" d="M796 214 l9 4 l-9 4 z"/>
+
+  <!-- approximation bypass -->
+  <path class="env" d="M314 246 V278 H608 V250"/>
+  <text class="lbls" x="461" y="296" text-anchor="middle">approximation band A passes unchanged (F3)</text>
+
+  <text class="lblm" x="10" y="326">Teal: spectral-subtraction stage. Orange: wavelet stage. F1-F4 mark where a finding from Section 4 simplifies the block.</text>
+</svg>
+<figcaption><b>Figure 1</b> &mdash; The enhancer as it will run on the C6748. Compared with [1], the
+iteration loop is replaced by its closed form (F1), the wavelet phase step by a sign (F2), the
+bilateral filter and the second DWT/IDWT pair are gone (F3), and smoothing works on magnitudes
+(F4).</figcaption>
+</figure>
+
+<h4>From whole-signal MATLAB to frame-by-frame C</h4>
+<div class="tw"><table>
+<caption>Every place our streaming version departs from [1], and why</caption>
+<thead><tr><th>Element of [1]</th><th>In [1]</th><th>In our system</th><th>Reason</th></tr></thead>
+<tbody>
+<tr><td>Noise average, eq. (22)</td><td>mean over all non-speech frames of the file</td><td>recursive average, &lambda; = 0.9</td><td>future frames are not available</td></tr>
+<tr><td>VAD threshold, eq. (21)</td><td>fixed E<sub>th</sub></td><td>3 &times; current noise energy</td><td>no single E<sub>th</sub> works for every level</td></tr>
+<tr><td>Minimum statistics, eq. (23)</td><td>running min, never rises</td><td>sliding-window min, 0.77 s [4]</td><td>Finding 5</td></tr>
+<tr><td>Iterations, eqs. (26)&ndash;(29)</td><td>K loops</td><td>closed form</td><td>Finding 1, exact</td></tr>
+<tr><td>Smoothing, eq. (30)</td><td>complex average</td><td>magnitude average, own phase</td><td>Finding 4, measured</td></tr>
+<tr><td>DWT input length N in &radic;(2 ln N)</td><td>whole signal</td><td>one 256-sample frame</td><td>streaming; thresholds per frame</td></tr>
+<tr><td>Bilateral + residual, eqs. (12)&ndash;(17)</td><td>two DWT/IDWT pairs + filter</td><td>one pair, coefficient domain</td><td>Finding 3, exact</td></tr>
+<tr><td>Unstated constants</td><td>&alpha;, &epsilon;, &gamma;, &alpha;<sub>L1</sub>, &beta;<sub>L2</sub> not given</td><td>grid search on sp01&ndash;sp05 only</td><td>sp06&ndash;sp30 stay held out</td></tr>
+</tbody></table></div>
+
+<h4>Operating point</h4>
+<dl class="kv">
+  <div><b>Sample rate</b><span>8&nbsp;kHz: NOIZEUS is recorded at 8&nbsp;kHz, the paper's complexity test uses 8&nbsp;kHz, and the AIC3106 supports it directly, so no resampling anywhere.</span></div>
+  <div><b>Frame / hop</b><span>N = 256 (32&nbsp;ms), M = 128 (16&nbsp;ms), sqrt-Hann analysis and synthesis, which sum exactly to 1 at 50&nbsp;% overlap.</span></div>
+  <div><b>Spectral stage</b><span>&alpha; = 2.0, &epsilon; = 0.05&middot;N&#770;<sub>min</sub>, K = 2, &gamma; = 1.2, W = 1 frame.</span></div>
+  <div><b>Wavelet stage</b><span>Sym10 (20 taps), 2 levels, periodic extension: 256 &rarr; 128 + 64 + 64 coefficients. &alpha;<sub>L1</sub> = 0.25, &beta;<sub>L2</sub> = 0.1.</span></div>
+  <div><b>Arithmetic</b><span>32-bit float first, since the C674x has hardware single precision. A Q15 version comes later only if time allows (Section 9), with word lengths chosen by the method of [15].</span></div>
+</dl>
+
+<h2 id="s6">Part II &nbsp;&middot;&nbsp; 6</h2>
+<h3>Platform, cost and latency budget</h3>
+<p class="dek">The point of this section is to show it fits before we build it. These are
+pessimistic paper estimates: one cycle per multiply-accumulate, no VLIW parallelism counted.
+Replacing them with time-stamp-counter measurements is part of the contribution.</p>
+
+<div class="tw"><table>
+<caption>Estimated cost per 16 ms frame. Budget: 456 MHz &times; 16 ms = 7.30 M cycles</caption>
+<thead><tr><th>Block</th><th>Work per frame</th><th class="m">Est. cycles</th></tr></thead>
+<tbody>
+<tr><td>Window + 256-pt real FFT</td><td>DSPLIB <span class="mono">DSPF_sp_fftSPxSP</span> on 128 complex points + split</td><td class="m">~3,000</td></tr>
+<tr><td>VAD, noise tracker, subtraction</td><td>129 bins: magnitude, recursive average, 4-way minimum, gain</td><td class="m">~6,000</td></tr>
+<tr><td>Magnitude smoothing (W = 1)</td><td>129 bins &times; 3 frames</td><td class="m">~500</td></tr>
+<tr><td>IFFT + overlap-add</td><td>as FFT, plus 256 multiply-adds</td><td class="m">~3,500</td></tr>
+<tr><td>DWT + IDWT, sym10, 2 levels</td><td>2 &times; (5,120 + 2,560) multiply-accumulates</td><td class="m">~15,400</td></tr>
+<tr><td>Thresholds</td><td>2 medians (128 and 64 values), variances, soft thresholds</td><td class="m">~6,000</td></tr>
+<tr><td><strong>Total, simplified hybrid</strong></td><td></td><td class="m"><strong>~34,000 (0.5 %)</strong></td></tr>
+<tr><td>Literal [1], for comparison</td><td>+ iteration loop, + bilateral (64 &times; 5 exp), + second DWT/IDWT pair</td><td class="m">~65,000 (0.9 %)</td></tr>
+</tbody></table></div>
+
+<div class="two">
+  <div>
+    <h5>Latency</h5>
+    <p>Algorithmic latency is one frame (32&nbsp;ms) plus the smoothing look-ahead of W hops
+    (16&nbsp;ms): <strong>48&nbsp;ms</strong>, plus the codec's own few samples. That is fine for
+    voice communication but long for a hearing aid. Showing the quality we lose by setting W = 0
+    (32&nbsp;ms) or using N = 128 is a cheap, useful extra result.</p>
+  </div>
+  <div>
+    <h5>Memory</h5>
+    <p>State is small: three 129-bin spectra for smoothing, noise and minimum-statistics arrays
+    (6 &times; 129 floats), one 256-sample frame, two 128-sample ping-pong buffers, twiddles and 40
+    wavelet taps. That is <strong>under 16&nbsp;KB</strong>, and all of it fits in the 256&nbsp;KB
+    L2. The map file will give the exact figure.</p>
+  </div>
+</div>
+
+<div class="box">
+  <span class="tag">So the core will be idle more than 99 % of the time</span>
+  <p>Speed is therefore not the result. The interesting numbers are <em>how much each stage
+  costs relative to the others</em>, what the findings save, and what quality we get per cycle.
+  The large headroom also means the method could move to a much smaller processor; the paper
+  mentions hearing aids, and our cycle counts can be scaled to one.</p>
+</div>
+
+
+<h2 id="s7">Part II &nbsp;&middot;&nbsp; 7</h2>
+<h3>Preliminary results</h3>
+<p class="dek">Our streaming reference model is already running on the full NOIZEUS corpus:
+1800 enhanced files, each scored with ITU-T P.862 PESQ and STOI. These numbers come from the
+Python model, not yet from the board.</p>
+
+<p><strong>Set-up.</strong> NOIZEUS [6]: 30 IEEE sentences, 8&nbsp;kHz, mixed with real babble, car
+and street noise at 0, 5, 10 and 15&nbsp;dB. Sentences sp01&ndash;sp05 were used only to choose the
+unstated constants. Everything below is on the 25 held-out sentences sp06&ndash;sp30. PESQ is the
+ITU reference C code [7], compiled by us. A clean-against-clean check scores 4.549, which is the
+P.862 ceiling, so the build is correct. STOI follows [8].</p>
+
+<div class='tw'><table><caption>Held-out NOIZEUS: 25 sentences &times; 3 noises &times; 4 SNRs = 300 files per row, mean of each metric</caption><thead><tr><th>Method</th><th class='m'>PESQ</th><th class='m'>STOI</th><th class='m'>segSNR dB</th><th class='m'>SI-SDR dB</th></tr></thead><tbody><tr><td>Noisy input (no processing)</td><td class='m'>1.77</td><td class='m'>0.801</td><td class='m'>0.28</td><td class='m'>6.96</td></tr><tr><td>Classical SS (Boll/Berouti) [2, 3]</td><td class='m'>2.08</td><td class='m'>0.812</td><td class='m'>2.93</td><td class='m'>10.30</td></tr><tr><td>Classical wavelet shrinkage [5]</td><td class='m'>1.79</td><td class='m'>0.757</td><td class='m'>-0.39</td><td class='m'>4.96</td></tr><tr><td><strong>Improved SS of [1], streaming</strong></td><td class='m'>2.10</td><td class='m'>0.809</td><td class='m'>1.41</td><td class='m'>8.35</td></tr><tr><td>DWT-AT of [1] alone, streaming</td><td class='m'>1.76</td><td class='m'>0.793</td><td class='m'>-0.48</td><td class='m'>4.03</td></tr><tr><td><strong>Hybrid SS-DWT<sub>AT</sub> of [1], streaming</strong></td><td class='m'>2.05</td><td class='m'>0.801</td><td class='m'>0.75</td><td class='m'>5.16</td></tr></tbody></table></div>
+
+<figure>
+<svg viewBox="0 0 720 300" role="img" aria-label="Mean PESQ by input SNR for noisy input, improved spectral subtraction and the hybrid">
+<path class="gl" d="M64 250.0 H700"/>
+<text class="lblm" x="54" y="254.0" text-anchor="end">1.0</text>
+<path class="gl" d="M64 195.0 H700"/>
+<text class="lblm" x="54" y="199.0" text-anchor="end">1.5</text>
+<path class="gl" d="M64 140.0 H700"/>
+<text class="lblm" x="54" y="144.0" text-anchor="end">2.0</text>
+<path class="gl" d="M64 85.0 H700"/>
+<text class="lblm" x="54" y="89.0" text-anchor="end">2.5</text>
+<path class="gl" d="M64 30.0 H700"/>
+<text class="lblm" x="54" y="34.0" text-anchor="end">3.0</text>
+<path class="ax" d="M64 250 H700"/>
+<text class="lblm" x="54" y="16" text-anchor="end">PESQ</text>
+<rect x="90.5" y="206.5" width="34" height="43.5" rx="2" fill="none" stroke="var(--muted)" stroke-width="1.4"/>
+<text class="lblm" x="107.5" y="201.5" text-anchor="middle">1.40</text>
+<rect x="126.5" y="186.5" width="34" height="63.5" rx="2" fill="#00899B"/>
+<text class="lblm" x="143.5" y="181.5" text-anchor="middle">1.58</text>
+<rect x="162.5" y="187.3" width="34" height="62.7" rx="2" fill="#C2581C"/>
+<text class="lblm" x="179.5" y="182.3" text-anchor="middle">1.57</text>
+<text class="lbl" x="143.5" y="270" text-anchor="middle">0 dB input</text>
+<rect x="249.5" y="185.8" width="34" height="64.2" rx="2" fill="none" stroke="var(--muted)" stroke-width="1.4"/>
+<text class="lblm" x="266.5" y="180.8" text-anchor="middle">1.58</text>
+<rect x="285.5" y="154.3" width="34" height="95.7" rx="2" fill="#00899B"/>
+<text class="lblm" x="302.5" y="149.3" text-anchor="middle">1.87</text>
+<rect x="321.5" y="156.3" width="34" height="93.7" rx="2" fill="#C2581C"/>
+<text class="lblm" x="338.5" y="151.3" text-anchor="middle">1.85</text>
+<text class="lbl" x="302.5" y="270" text-anchor="middle">5 dB input</text>
+<rect x="408.5" y="154.8" width="34" height="95.2" rx="2" fill="none" stroke="var(--muted)" stroke-width="1.4"/>
+<text class="lblm" x="425.5" y="149.8" text-anchor="middle">1.87</text>
+<rect x="444.5" y="110.2" width="34" height="139.8" rx="2" fill="#00899B"/>
+<text class="lblm" x="461.5" y="105.2" text-anchor="middle">2.27</text>
+<rect x="480.5" y="115.9" width="34" height="134.1" rx="2" fill="#C2581C"/>
+<text class="lblm" x="497.5" y="110.9" text-anchor="middle">2.22</text>
+<text class="lbl" x="461.5" y="270" text-anchor="middle">10 dB input</text>
+<rect x="567.5" y="113.6" width="34" height="136.4" rx="2" fill="none" stroke="var(--muted)" stroke-width="1.4"/>
+<text class="lblm" x="584.5" y="108.6" text-anchor="middle">2.24</text>
+<rect x="603.5" y="65.6" width="34" height="184.4" rx="2" fill="#00899B"/>
+<text class="lblm" x="620.5" y="60.6" text-anchor="middle">2.68</text>
+<rect x="639.5" y="78.6" width="34" height="171.4" rx="2" fill="#C2581C"/>
+<text class="lblm" x="656.5" y="73.6" text-anchor="middle">2.56</text>
+<text class="lbl" x="620.5" y="270" text-anchor="middle">15 dB input</text>
+<rect x="70" y="8" width="12" height="12" rx="2" fill="none" stroke="var(--muted)" stroke-width="1.4"/>
+<text class="lbl" x="88" y="18">noisy input</text>
+<rect x="188" y="8" width="12" height="12" rx="2" fill="#00899B"/>
+<text class="lbl" x="206" y="18">improved SS [1]</text>
+<rect x="338" y="8" width="12" height="12" rx="2" fill="#C2581C"/>
+<text class="lbl" x="356" y="18">hybrid SS-DWT [1]</text>
+</svg>
+<figcaption><b>Figure 2</b> &mdash; Mean PESQ by input SNR on the held-out sentences. The improved
+SS of [1] helps at every SNR. The wavelet stage on top of it is about neutral at 0 and 5&nbsp;dB and
+costs quality at 10&ndash;15&nbsp;dB, where its thresholds start to remove speech.</figcaption>
+</figure>
+
+<div class='tw'><table><caption>PESQ / STOI by input SNR (same files)</caption><thead><tr><th>Method</th><th class='m'>0 dB</th><th class='m'>5 dB</th><th class='m'>10 dB</th><th class='m'>15 dB</th></tr></thead><tbody><tr><td>Noisy input (no processing)</td><td class='m'>1.40 / 0.651</td><td class='m'>1.58 / 0.762</td><td class='m'>1.87 / 0.865</td><td class='m'>2.24 / 0.927</td></tr><tr><td>Improved SS of [1], streaming</td><td class='m'>1.58 / 0.661</td><td class='m'>1.87 / 0.777</td><td class='m'>2.27 / 0.873</td><td class='m'>2.68 / 0.924</td></tr><tr><td>Hybrid SS-DWT<sub>AT</sub> of [1], streaming</td><td class='m'>1.57 / 0.665</td><td class='m'>1.85 / 0.774</td><td class='m'>2.22 / 0.862</td><td class='m'>2.56 / 0.905</td></tr></tbody></table></div>
+
+<h4>What the numbers say, honestly</h4>
+<ul class="tight">
+  <li><strong>The improved spectral subtraction works.</strong> Mean PESQ rises from
+  1.77 to 2.10 (+0.33). On PESQ it is level with our classical
+  Boll/Berouti baseline, which still does better on segSNR and SI-SDR. Closing that gap is part of
+  phase P1 tuning.</li>
+  <li><strong>The wavelet half does not yet pay for itself.</strong> Reformulated causally, the
+  hybrid scores 2.05, which is -0.05 against SS alone. On the five tuning
+  sentences the order was the other way round (hybrid 2.12, SS 2.08), so the difference is small and
+  depends on the sentences. The hybrid's one clear win is intelligibility at 0&nbsp;dB, with STOI
+  0.665 against 0.661, the best of any method there.</li>
+  <li><strong>This does not reproduce [1]'s headline numbers, and we did not expect it to.</strong>
+  [1] reports PESQ 3.84 on one 7&nbsp;s recording with thresholds computed over the whole file.
+  Our setting is harder: causal, frame-local thresholds, real non-stationary noise and 25
+  standardised sentences. That gap is exactly what question 2 of the problem statement asks
+  about.</li>
+</ul>
+
+<div class="box exam">
+  <span class="tag">Why this makes the project stronger, not weaker</span>
+  <p>If the hybrid had simply won, the paper would be a port. Instead, &ldquo;is the wavelet stage
+  worth its cycles on an embedded target?&rdquo; has a real, measurable answer that we do not know
+  yet: positive at low SNR, negative at high SNR. That points straight at a design we can test in
+  the four weeks: an <strong>SNR-gated hybrid</strong> that uses the VAD's own noise estimate to run
+  the DWT stage only on frames where it helps, which also saves cycles. Whatever the answer, the
+  results table is publishable.</p>
+</div>
+
+
+<h2 id="s8">Part III &nbsp;&middot;&nbsp; 8</h2>
+<h3>Objectives, contributions, deliverables</h3>
+<p class="dek">What we commit to, what is new, and what you will be able to hold at the end.</p>
+
+<h4>Objectives</h4>
+<ol class="steps">
+  <li>Build a <strong>causal, frame-based reformulation</strong> of the SS&ndash;DWT hybrid of [1]
+  and validate it against a literal implementation of every published equation.</li>
+  <li>Implement it in C in <strong>Code Composer Studio on the TMS320C6748</strong>, first on
+  recorded audio in DDR, then live from LINE IN to LINE OUT through the AIC3106 codec.</li>
+  <li><strong>Measure</strong> per-stage cycles with the C674x time-stamp counter, plus memory from
+  the map file and end-to-end latency.</li>
+  <li><strong>Evaluate</strong> PESQ, STOI, segSNR and SI-SDR on board output for six
+  configurations on NOIZEUS, against classical baselines.</li>
+  <li>Write a <strong>six-page IEEE conference paper</strong> and give a live demo.</li>
+</ol>
+
+<h4>Claimed contributions</h4>
+<ul class="tight">
+  <li><strong>C1.</strong> The first real-time embedded implementation of the hybrid of [1], with
+  measured cost per stage. None exists in [1] or, as far as we have found, anywhere else.</li>
+  <li><strong>C2.</strong> An algebraic analysis showing that three stages of [1] reduce to closed
+  forms (Findings 1&ndash;3). These are exact, verified, and remove about half the estimated
+  cycles.</li>
+  <li><strong>C3.</strong> A measured answer to whether the wavelet stage earns its cost, on standard
+  data, with a held-out test split. This includes the SNR-gated variant.</li>
+</ul>
+
+<h4>Deliverables</h4>
+<div class="tw"><table>
+<thead><tr><th>Deliverable</th><th>Form</th><th>Due</th></tr></thead>
+<tbody>
+<tr><td>Reference model + evaluation harness</td><td>Python, in the repository; runs the full NOIZEUS evaluation with one command</td><td class="m">done (prelim.)</td></tr>
+<tr><td>Plain-C model</td><td>portable C, same output as the reference to a stated tolerance</td><td class="m">end of week 1</td></tr>
+<tr><td>CCS project</td><td>C6748 project: offline mode (DDR buffers) and live mode (codec)</td><td class="m">end of week 3</td></tr>
+<tr><td>Results tables</td><td>quality &times; cost for all configurations, measured on the board</td><td class="m">end of week 3</td></tr>
+<tr><td>Conference paper</td><td>6 pages, IEEE two-column, every figure from a script</td><td class="m">end of week 4</td></tr>
+<tr><td>Live demo</td><td>phone plays noisy speech into LINE IN; headphones switch between bypass, SS and hybrid</td><td class="m">end of week 4</td></tr>
+</tbody></table></div>
+
+<h2 id="s9">Part III &nbsp;&middot;&nbsp; 9</h2>
+<h3>Four-week phase plan</h3>
+<p class="dek">Each phase has a test that proves it is done. Board bring-up runs in parallel with
+the C model from day one, so it is ready before the algorithm needs it.</p>
+
+<figure>
+<svg viewBox="0 0 900 330" role="img" aria-label="Four-week Gantt chart of the project phases">
+  <!-- week columns -->
+  <text class="lblm" x="250" y="22" text-anchor="middle">WEEK 1 &middot; 8-14 Oct</text>
+  <text class="lblm" x="410" y="22" text-anchor="middle">WEEK 2 &middot; 15-21 Oct</text>
+  <text class="lblm" x="570" y="22" text-anchor="middle">WEEK 3 &middot; 22-28 Oct</text>
+  <text class="lblm" x="730" y="22" text-anchor="middle">WEEK 4 &middot; 29 Oct-4 Nov</text>
+  <path class="gl" d="M170 30 V300"/><path class="gl" d="M330 30 V300"/>
+  <path class="gl" d="M490 30 V300"/><path class="gl" d="M650 30 V300"/><path class="gl" d="M810 30 V300"/>
+
+  <text class="lbl" x="10" y="56">P0 Proposal + model</text>
+  <rect class="blkc" x="150" y="42" width="22" height="20" rx="2"/>
+  <text class="lblm" x="180" y="56">done today</text>
+
+  <text class="lbl" x="10" y="92">P1 Plain-C model</text>
+  <rect class="blka" x="172" y="78" width="140" height="20" rx="2"/>
+
+  <text class="lbl" x="10" y="128">P1 Board bring-up</text>
+  <rect class="blk" x="172" y="114" width="180" height="20" rx="2"/>
+
+  <text class="lbl" x="10" y="164">P2 CCS offline + cycles</text>
+  <rect class="blka" x="312" y="150" width="160" height="20" rx="2"/>
+
+  <text class="lbl" x="10" y="200">P3 Live codec + measure</text>
+  <rect class="blka" x="452" y="186" width="190" height="20" rx="2"/>
+
+  <text class="lbl" x="10" y="236">P3 SNR-gated variant</text>
+  <rect class="blkc" x="400" y="222" width="200" height="20" rx="2"/>
+
+  <text class="lbl" x="10" y="272">P4 Paper + demo</text>
+  <rect class="blk" x="560" y="258" width="250" height="20" rx="2"/>
+
+  <!-- milestones -->
+  <path class="carf" d="M312 300 l6 -10 l6 10 z"/><text class="lblc" x="318" y="318" text-anchor="middle">M1</text>
+  <path class="carf" d="M472 300 l6 -10 l6 10 z"/><text class="lblc" x="478" y="318" text-anchor="middle">M2</text>
+  <path class="carf" d="M642 300 l6 -10 l6 10 z"/><text class="lblc" x="648" y="318" text-anchor="middle">M3</text>
+  <path class="carf" d="M802 300 l6 -10 l6 10 z"/><text class="lblc" x="808" y="318" text-anchor="middle">M4</text>
+</svg>
+<figcaption><b>Figure 3</b> &mdash; The schedule. M1: the C model matches the reference model. M2:
+the algorithm runs on the board on stored audio and gives an honest cycle count. M3: every cell of
+the results table is measured and code changes stop. M4: paper submitted, demo rehearsed.</figcaption>
+</figure>
+
+<div class="tw"><table>
+<caption>Phases, what each produces, and the test that ends it</caption>
+<thead><tr><th>Phase</th><th>Work</th><th>Exit test</th></tr></thead>
+<tbody>
+<tr><td><strong>P0</strong><br><span class="mono">7 Oct</span></td><td>Paper read in full; literal + streaming reference model; PESQ/STOI harness; first held-out evaluation; this brief; slides.</td><td>Problem statement approved. <em>Done, apart from approval.</em></td></tr>
+<tr><td><strong>P1</strong><br><span class="mono">8&ndash;14 Oct</span></td><td>Plain-C model of the simplified hybrid (FFT, SS, sym10 DWT, OLA), built on the PC. Golden vectors exported from Python. In parallel: CCS project skeleton, LED blink, then codec pass-through.</td><td><strong>M1:</strong> C output matches Python within 1e-4 on all 30 sentences; LINE IN &rarr; LINE OUT pass-through works on the board.</td></tr>
+<tr><td><strong>P2</strong><br><span class="mono">15&ndash;21 Oct</span></td><td>Same C inside CCS, processing a sentence loaded into DDR from the memory browser. Time-stamp-counter profiling per block. Swap in DSPLIB FFT. Literal-vs-simplified cycle comparison.</td><td><strong>M2:</strong> board output identical to the PC C model; per-block cycle table.</td></tr>
+<tr><td><strong>P3</strong><br><span class="mono">22&ndash;28 Oct</span></td><td>Live mode: McASP/codec interrupt with ping-pong buffers and a switch for bypass / SS / hybrid. Dump board outputs for all configurations and score them on the PC. Test the SNR-gated hybrid. Latency measurement. Q15 only if ahead of schedule.</td><td><strong>M3:</strong> results table full, measured on the board. Code frozen.</td></tr>
+<tr><td><strong>P4</strong><br><span class="mono">29 Oct&ndash;4 Nov</span></td><td>Paper (introduction and related work start in week 1), figures from scripts, demo rehearsal, viva preparation.</td><td><strong>M4:</strong> paper submitted; the demo runs from a cold start in under two minutes.</td></tr>
+</tbody></table></div>
+
+<h2 id="s10">Part III &nbsp;&middot;&nbsp; 10</h2>
+<h3>Team split and evaluation protocol</h3>
+<p class="dek">Three people, each owning one interface, so that two can work while the third has
+the board.</p>
+
+<div class="two">
+  <div>
+    <h5>Member A &mdash; Platform</h5>
+    <p>CCS project, linker map, LED and codec bring-up, McASP/AIC3106 driver, interrupt and
+    ping-pong buffers, time-stamp-counter profiling, DSPLIB integration, live demo. Owns
+    &ldquo;audio goes through the board and we know what it costs&rdquo;.</p>
+  </div>
+  <div>
+    <h5>Member B &mdash; Algorithm in C</h5>
+    <p>Plain-C model: FFT/IFFT wrapper, VAD and noise tracker, subtraction, sym10 analysis and
+    synthesis banks, thresholds, OLA. Matching against the golden vectors. The SNR-gated variant;
+    Q15 if there is time.</p>
+  </div>
+  <div>
+    <h5>Member C &mdash; Evaluation and paper</h5>
+    <p>Reference model, tuning-split discipline, PESQ/STOI harness, scoring of board outputs,
+    spectrogram and results figures, related work, manuscript. Owns &ldquo;every number has a
+    source&rdquo;.</p>
+  </div>
+  <div>
+    <h5>Shared rules</h5>
+    <p>One Git repository. Board outputs are always dumped as raw float files that the harness reads
+    directly. Every figure in the paper comes from a script. No number goes in the paper without
+    being reproducible from a command.</p>
+  </div>
+</div>
+
+<h4>Evaluation protocol</h4>
+<ul class="tight">
+  <li><strong>Data:</strong> NOIZEUS [6]: 30 sentences &times; babble, car, street &times; 0/5/10/15
+  dB. Tune on sp01&ndash;05, report on sp06&ndash;30, and never tune on the test split.</li>
+  <li><strong>Quality:</strong> PESQ (P.862 narrow-band) [7], STOI [8], segSNR, SI-SDR, plus a
+  spectrogram figure showing musical noise before and after.</li>
+  <li><strong>Cost:</strong> median of 200 time-stamp-counter readings per block, steady state;
+  first-call cycles reported separately. Memory from the <span class="mono">.map</span> file.
+  Latency measured end to end with a click through the codec.</li>
+  <li><strong>Configurations:</strong> noisy; classical SS; classical wavelet; improved SS [1]; DWT-AT
+  [1]; hybrid literal; hybrid simplified (same output, fewer cycles); SNR-gated hybrid.</li>
+</ul>
+
+<h2 id="s11">Part III &nbsp;&middot;&nbsp; 11</h2>
+<h3>Risks</h3>
+
+<div class="tw"><table>
+<thead><tr><th>Risk</th><th>Likelihood</th><th>What we do about it</th></tr></thead>
+<tbody>
+<tr><td>Codec / McASP bring-up takes longer than planned</td><td class="m">medium</td><td>Started on day one, in parallel. Offline DDR mode needs no codec at all, and every result except latency comes from offline mode.</td></tr>
+<tr><td>Board or emulator time is scarce</td><td class="m">medium</td><td>The PC C model takes all algorithm debugging off the board; board sessions are for porting and measuring only.</td></tr>
+<tr><td>The hybrid never beats SS</td><td class="m">medium</td><td>That is itself the answer to question 3, quantified. The SNR-gated variant is the constructive follow-up.</td></tr>
+<tr><td>Float results differ between PC and C6748</td><td class="m">low</td><td>A stated tolerance (1e-4), and the same golden vectors on both.</td></tr>
+<tr><td>Four weeks is short</td><td class="m">high</td><td>The reference model, harness, first results and all analysis are already done (P0). Q15 is optional. The paper's introduction and related work are written in week 1.</td></tr>
+</tbody></table></div>
+
+
+<h2 id="s12">Part IV &nbsp;&middot;&nbsp; 12</h2>
+<h3>References</h3>
+<p class="dek">Bibliographic details for every entry were read from Crossref's registered metadata
+on 7 October 2026. Eight of the fifteen were published in 2024&ndash;2026.</p>
+
+<ol class="refs">
+<li>Y. Iqbal, T. Zhang, T. S. Gunawan, A. Pratondo, X. Zhao, Y. Geng, M. Kartiwi, N. Saleem and S. Bourouis, &ldquo;A Hybrid Speech Enhancement Technique Based on Discrete Wavelet Transform and Spectral Subtraction,&rdquo; <em>IEEE Access</em>, vol. 13, pp. 39765&ndash;39781, 2025. <span class="doi">doi:10.1109/ACCESS.2025.3546434</span> <strong>[anchor]</strong></li>
+<li>S. Boll, &ldquo;Suppression of acoustic noise in speech using spectral subtraction,&rdquo; <em>IEEE Trans. Acoust., Speech, Signal Process.</em>, vol. 27, no. 2, pp. 113&ndash;120, Apr. 1979. <span class="doi">doi:10.1109/TASSP.1979.1163209</span></li>
+<li>M. Berouti, R. Schwartz and J. Makhoul, &ldquo;Enhancement of speech corrupted by acoustic noise,&rdquo; in <em>Proc. IEEE ICASSP</em>, vol. 4, pp. 208&ndash;211, 1979. <span class="doi">doi:10.1109/ICASSP.1979.1170788</span></li>
+<li>R. Martin, &ldquo;Noise power spectral density estimation based on optimal smoothing and minimum statistics,&rdquo; <em>IEEE Trans. Speech Audio Process.</em>, vol. 9, no. 5, pp. 504&ndash;512, Jul. 2001. <span class="doi">doi:10.1109/89.928915</span></li>
+<li>D. L. Donoho, &ldquo;De-noising by soft-thresholding,&rdquo; <em>IEEE Trans. Inf. Theory</em>, vol. 41, no. 3, pp. 613&ndash;627, May 1995. <span class="doi">doi:10.1109/18.382009</span></li>
+<li>Y. Hu and P. C. Loizou, &ldquo;Subjective comparison and evaluation of speech enhancement algorithms,&rdquo; <em>Speech Communication</em>, vol. 49, no. 7&ndash;8, pp. 588&ndash;601, Jul. 2007. <span class="doi">doi:10.1016/j.specom.2006.12.006</span> (the NOIZEUS corpus)</li>
+<li>A. W. Rix, J. G. Beerends, M. P. Hollier and A. P. Hekstra, &ldquo;Perceptual evaluation of speech quality (PESQ) &mdash; a new method for speech quality assessment of telephone networks and codecs,&rdquo; in <em>Proc. IEEE ICASSP</em>, vol. 2, pp. 749&ndash;752, 2001. <span class="doi">doi:10.1109/ICASSP.2001.941023</span></li>
+<li>C. H. Taal, R. C. Hendriks, R. Heusdens and J. Jensen, &ldquo;An algorithm for intelligibility prediction of time&ndash;frequency weighted noisy speech,&rdquo; <em>IEEE Trans. Audio, Speech, Lang. Process.</em>, vol. 19, no. 7, pp. 2125&ndash;2136, Sep. 2011. <span class="doi">doi:10.1109/TASL.2011.2114881</span></li>
+<li>H.-J. Lai, S.-J. Ruan and H. L. Pham, &ldquo;A Low-SRAM Fully Streaming Accelerator for Real-Time Speech Enhancement,&rdquo; <em>IEEE Embedded Systems Letters</em>, 2026 (early access). <span class="doi">doi:10.1109/LES.2026.3730013</span></li>
+<li>H. Mishra, M. K. Shukla, Priyanshu, S. Dengre, Y. Singh and O. J. Pandey, &ldquo;A Lightweight Causal Sound Separation Model for Real-Time Hearing Aid Applications,&rdquo; <em>IEEE Sensors Letters</em>, vol. 9, no. 4, pp. 1&ndash;4, Apr. 2025. <span class="doi">doi:10.1109/LSENS.2025.3546132</span></li>
+<li>X. Wang and J. Zhao, &ldquo;Adaptive Threshold Wavelet Denoising Method and Hardware Implementation for HD Real-Time Processing,&rdquo; <em>Electronics</em>, vol. 14, no. 11, art. 2130, May 2025. <span class="doi">doi:10.3390/electronics14112130</span></li>
+<li>M. Tomic and M. Gulic, &ldquo;Wavelet Basis Selection in Signal Denoising Based on Wavelet-Coefficient Distribution Shape,&rdquo; <em>Signals</em>, vol. 7, no. 3, art. 39, May 2026. <span class="doi">doi:10.3390/signals7030039</span></li>
+<li>T. Sun and S. Boht&eacute;, &ldquo;DPSNN: spiking neural network for low-latency streaming speech enhancement,&rdquo; <em>Neuromorphic Computing and Engineering</em>, vol. 4, no. 4, art. 044008, Dec. 2024. <span class="doi">doi:10.1088/2634-4386/ad93f9</span></li>
+<li>N. Li, M. Ge, L. Wang, Y.-H. Zhou and J. Dang, &ldquo;HC-APNet: Harmonic Compensation Auditory Perception Network for low-complexity speech enhancement,&rdquo; <em>Speech Communication</em>, vol. 167, art. 103161, Feb. 2025. <span class="doi">doi:10.1016/j.specom.2024.103161</span></li>
+<li>M. Rahman and N. Nicolici, &ldquo;Estimating Word Lengths for Fixed-Point DSP Implementations Using Polynomial Chaos Expansions,&rdquo; <em>Electronics</em>, vol. 14, no. 2, art. 365, Jan. 2025. <span class="doi">doi:10.3390/electronics14020365</span></li>
+</ol>
+
+<h4>Hardware and data sources</h4>
+<ul class="tight">
+  <li>Texas Instruments, <em>TMS320C6748 Fixed- and Floating-Point DSP</em> data manual (SPRS590); <em>TMS320C674x DSP Library</em> (DSPLIB); <em>TLV320AIC3106</em> codec data sheet.</li>
+  <li>NOIZEUS noisy speech corpus, University of Texas at Dallas (ecs.utdallas.edu/loizou/speech/noizeus).</li>
+</ul>
+
+<div class="endnote">
+<p><strong>What is measured and what is estimated.</strong> The values in Section 7 are measured,
+from our Python reference model on NOIZEUS. The cycle and memory figures in Section 6 are
+first-principles estimates for planning, and none of them is a board measurement yet. Replacing
+them with time-stamp-counter numbers is phase P2. Papers [9]&ndash;[14] are cited for context at
+the level of their titles and abstracts; the method descriptions of [1] come from its full
+text.</p>
+</div>
+
+</div>
+</main>
+
+</div>
+</body>
+</html>

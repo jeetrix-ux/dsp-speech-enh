@@ -1,0 +1,258 @@
+/* se.c -- streaming hybrid SS-DWT speech enhancer. See se.h. */
+#include <float.h>
+#include <math.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include "se.h"
+#include "sym10.h"
+
+#define PI_F 3.14159265358979f
+
+static float win[SE_N];                 /* sqrt periodic Hann                    */
+static float tw_c[SE_N / 2], tw_s[SE_N / 2];
+static int   tables_ready = 0;
+
+static void make_tables(void)
+{
+    int n;
+    for (n = 0; n < SE_N; n++)
+        win[n] = sqrtf(0.5f - 0.5f * cosf(2.0f * PI_F * (float)n / (float)SE_N));
+    for (n = 0; n < SE_N / 2; n++) {
+        tw_c[n] = cosf(2.0f * PI_F * (float)n / (float)SE_N);
+        tw_s[n] = sinf(2.0f * PI_F * (float)n / (float)SE_N);
+    }
+    tables_ready = 1;
+}
+
+void se_default_params(se_params *p)
+{
+    /* the same values as model/hybrid.py Params() */
+    p->vad_kappa = 3.0f;  p->noise_lambda = 0.9f; p->init_frames = 6;
+    p->alpha = 2.0f;      p->eps_rel = 0.05f;     p->iters = 2;  p->gamma = 1.2f;
+    p->l1_alpha = 0.25f;  p->l2_beta = 0.1f;      p->var_adjust = 1;
+}
+
+void se_init(se_state *s, se_mode mode, const se_params *p)
+{
+    int k;
+    if (!tables_ready) make_tables();
+    memset(s, 0, sizeof *s);
+    s->p = *p;
+    s->mode = mode;
+    for (k = 0; k < SE_K; k++) s->sub_min[k] = FLT_MAX;
+}
+
+/* ------------------------------------------------------------------------------------- */
+/* radix-2 complex FFT, n = SE_N only (twiddles are tabulated for it)                     */
+/* ------------------------------------------------------------------------------------- */
+void se_fft(float *re, float *im, int n, int inverse)
+{
+    int i, j, k, len, half, step;
+    for (i = 1, j = 0; i < n; i++) {               /* bit reversal */
+        int bit = n >> 1;
+        for (; j & bit; bit >>= 1) j ^= bit;
+        j ^= bit;
+        if (i < j) {
+            float t = re[i]; re[i] = re[j]; re[j] = t;
+            t = im[i]; im[i] = im[j]; im[j] = t;
+        }
+    }
+    for (len = 2; len <= n; len <<= 1) {
+        half = len >> 1;
+        step = n / len;
+        for (i = 0; i < n; i += len) {
+            for (k = 0; k < half; k++) {
+                float wr = tw_c[k * step];
+                float wi = inverse ? tw_s[k * step] : -tw_s[k * step];
+                float xr = re[i + k + half] * wr - im[i + k + half] * wi;
+                float xi = re[i + k + half] * wi + im[i + k + half] * wr;
+                re[i + k + half] = re[i + k] - xr;  im[i + k + half] = im[i + k] - xi;
+                re[i + k] += xr;                    im[i + k] += xi;
+            }
+        }
+    }
+    if (inverse) {
+        float sc = 1.0f / (float)n;
+        for (i = 0; i < n; i++) { re[i] *= sc; im[i] *= sc; }
+    }
+}
+
+/* ------------------------------------------------------------------------------------- */
+/* improved spectral subtraction, eqs. (20)-(29), one frame                               */
+/* ------------------------------------------------------------------------------------- */
+static void ss_frame(se_state *s, const float *mag, float *out_mag)
+{
+    const se_params *p = &s->p;
+    float E = 0.0f, En = 0.0f;
+    int k, j;
+
+    for (k = 0; k < SE_K; k++) E += mag[k] * mag[k];                  /* eq. (20) */
+    if (s->frame_no < p->init_frames) {
+        float w = 1.0f / (float)(s->frame_no + 1);
+        for (k = 0; k < SE_K; k++) s->noise[k] = (1.0f - w) * s->noise[k] + w * mag[k];
+    } else {
+        for (k = 0; k < SE_K; k++) En += s->noise[k] * s->noise[k];
+        if (!(E > p->vad_kappa * En))                                  /* eq. (21) */
+            for (k = 0; k < SE_K; k++)                                 /* eq. (22) */
+                s->noise[k] = p->noise_lambda * s->noise[k] + (1.0f - p->noise_lambda) * mag[k];
+    }
+    s->frame_no++;
+
+    /* sliding-window minimum of N-hat, eq. (23) */
+    for (k = 0; k < SE_K; k++)
+        if (s->noise[k] < s->sub_min[k]) s->sub_min[k] = s->noise[k];
+    if (++s->sub_count == SE_SUBWIN) {
+        if (s->n_store == SE_NSUB - 1) {
+            for (j = 0; j < SE_NSUB - 2; j++) memcpy(s->store[j], s->store[j + 1], sizeof s->store[0]);
+            s->n_store--;
+        }
+        memcpy(s->store[s->n_store++], s->sub_min, sizeof s->sub_min);
+        for (k = 0; k < SE_K; k++) s->sub_min[k] = FLT_MAX;
+        s->sub_count = 0;
+    }
+
+    for (k = 0; k < SE_K; k++) {
+        float nmin = s->sub_min[k], eps, pre;
+        for (j = 0; j < s->n_store; j++) if (s->store[j][k] < nmin) nmin = s->store[j][k];
+        if (nmin >= FLT_MAX) nmin = s->noise[k];
+        eps = p->eps_rel * nmin;
+        pre = mag[k] - p->alpha * nmin;                                /* eq. (24) */
+        if (pre < eps) pre = eps;
+        /* eqs. (26)-(29) in closed form: each iteration adds exactly eps (Finding 1) */
+        out_mag[k] = pre + (float)p->iters * eps;
+    }
+}
+
+/* ------------------------------------------------------------------------------------- */
+/* periodized sym10 DWT; synthesis is the transpose of analysis (orthogonal wavelet)       */
+/* ------------------------------------------------------------------------------------- */
+static void dwt_level(const float *x, int n, float *a, float *d)
+{
+    int k, j, h = n / 2;
+    for (k = 0; k < h; k++) {
+        float sa = 0.0f, sd = 0.0f;
+        for (j = 0; j < WAV_LEN; j++) {
+            int idx = (2 * k + WAV_LEN / 2 - j) % n;
+            if (idx < 0) idx += n;
+            sa += wav_lo[j] * x[idx];
+            sd += wav_hi[j] * x[idx];
+        }
+        a[k] = sa; d[k] = sd;
+    }
+}
+
+static void idwt_level(const float *a, const float *d, int n, float *x)
+{
+    int k, j, h = n / 2;
+    memset(x, 0, (size_t)n * sizeof *x);
+    for (k = 0; k < h; k++)
+        for (j = 0; j < WAV_LEN; j++) {
+            int idx = (2 * k + WAV_LEN / 2 - j) % n;
+            if (idx < 0) idx += n;
+            x[idx] += wav_lo[j] * a[k] + wav_hi[j] * d[k];
+        }
+}
+
+static int cmp_float(const void *a, const void *b)
+{
+    float x = *(const float *)a, y = *(const float *)b;
+    return (x > y) - (x < y);
+}
+
+static float median_abs(const float *d, int n)
+{
+    float t[SE_N / 2];
+    int i;
+    for (i = 0; i < n; i++) t[i] = fabsf(d[i]);
+    qsort(t, (size_t)n, sizeof t[0], cmp_float);
+    return (n & 1) ? t[n / 2] : 0.5f * (t[n / 2 - 1] + t[n / 2]);   /* numpy convention */
+}
+
+static float soft(float x, float t)
+{
+    float m = fabsf(x) - t;
+    if (m <= 0.0f) return 0.0f;
+    return x > 0.0f ? m : -m;
+}
+
+/* DWT-AT of [1] in the coefficient-domain closed form (Findings 2 and 3). */
+static void shrink_band(float *D, int m, int nframe, const se_params *p)
+{
+    float tau = median_abs(D, m) / 0.6745f * sqrtf(2.0f * logf((float)nframe));   /* eqs. (5)-(6) */
+    float T = tau, mean = 0.0f, var = 0.0f;
+    int i;
+    if (p->var_adjust) {                                                         /* eq. (7) */
+        for (i = 0; i < m; i++) mean += D[i];
+        mean /= (float)m;
+        for (i = 0; i < m; i++) var += (D[i] - mean) * (D[i] - mean);
+        T = tau * sqrtf(var / (float)m);
+    }
+    for (i = 0; i < m; i++) {
+        float Db = soft(D[i], p->l1_alpha * tau) / (1.0f + p->l2_beta);          /* eq. (4)  */
+        float Dh = soft(Db, T);                                                   /* eq. (10) */
+        D[i] = Dh + soft(D[i] - Dh, tau);                                         /* eqs. (14)-(17) */
+    }
+}
+
+void se_dwt_denoise(float *y, int n, const se_params *p)
+{
+    float a1[SE_N / 2], d1[SE_N / 2], a2[SE_N / 4], d2[SE_N / 4];
+    dwt_level(y, n, a1, d1);
+    dwt_level(a1, n / 2, a2, d2);
+    shrink_band(d2, n / 4, n, p);
+    shrink_band(d1, n / 2, n, p);
+    idwt_level(a2, d2, n / 2, a1);        /* approximation band passes unchanged */
+    idwt_level(a1, d1, n, y);
+}
+
+/* ------------------------------------------------------------------------------------- */
+/* one hop                                                                                */
+/* ------------------------------------------------------------------------------------- */
+void se_process(se_state *s, const float *in, float *out)
+{
+    float re[SE_N], im[SE_N], mag[SE_K];
+    int k, n, use_ss = (s->mode == SE_SS || s->mode == SE_HYBRID);
+
+    memmove(s->inbuf, s->inbuf + SE_M, (SE_N - SE_M) * sizeof(float));
+    memcpy(s->inbuf + SE_N - SE_M, in, SE_M * sizeof(float));
+
+    for (n = 0; n < SE_N; n++) { re[n] = s->inbuf[n] * win[n]; im[n] = 0.0f; }
+    se_fft(re, im, SE_N, 0);
+    for (k = 0; k < SE_K; k++) mag[k] = sqrtf(re[k] * re[k] + im[k] * im[k]);
+
+    /* push the new frame into the 3-frame look-ahead ring: slot 2 = newest */
+    memmove(s->re[0], s->re[1], 2 * sizeof s->re[0]);
+    memmove(s->im[0], s->im[1], 2 * sizeof s->im[0]);
+    memmove(s->mag[0], s->mag[1], 2 * sizeof s->mag[0]);
+    memcpy(s->re[2], re, sizeof s->re[2]);
+    memcpy(s->im[2], im, sizeof s->im[2]);
+    if (use_ss) ss_frame(s, mag, s->mag[2]);
+    else        memcpy(s->mag[2], mag, sizeof s->mag[2]);
+    if (s->have < 3) s->have++;
+
+    if (s->have >= 2) {                   /* process the middle frame, slot 1 */
+        int first = (s->have == 3) ? 0 : 1;
+        for (k = 0; k < SE_K; k++) {
+            float r = s->re[1][k], i = s->im[1][k], m;
+            if (use_ss) {                 /* eq. (30) on magnitudes, W = 1 (Finding 4) */
+                float a = 0.0f, ph = sqrtf(r * r + i * i);
+                int j;
+                for (j = first; j < 3; j++) a += s->mag[j][k];
+                a /= (float)(3 - first);
+                if (ph > 0.0f) { m = a / ph; r *= m; i *= m; }
+                else           { r = a; i = 0.0f; }
+            }
+            re[k] = r; im[k] = i;
+        }
+        for (k = SE_K; k < SE_N; k++) { re[k] = re[SE_N - k]; im[k] = -im[SE_N - k]; }
+        im[0] = 0.0f; im[SE_N / 2] = 0.0f;   /* numpy irfft ignores these imaginary parts */
+        se_fft(re, im, SE_N, 1);
+        if (s->mode == SE_DWT || s->mode == SE_HYBRID) se_dwt_denoise(re, SE_N, &s->p);
+        for (n = 0; n < SE_N; n++) s->ola[n] += re[n] * win[n];
+    }
+
+    memcpy(out, s->ola, SE_M * sizeof(float));
+    memmove(s->ola, s->ola + SE_M, (SE_N - SE_M) * sizeof(float));
+    memset(s->ola + SE_N - SE_M, 0, SE_M * sizeof(float));
+}

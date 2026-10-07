@@ -1,0 +1,95 @@
+/* ============================================================================
+   Print overrides, appended AFTER the document's own stylesheet.
+   Every var() carries a fallback so this works on a document with no palette.
+   Tune sizes here; the structural rules are load-bearing - read the comments
+   before removing any of them.
+   ========================================================================= */
+
+/* Chrome drops background fills in print unless this is set. Without it every
+   shaded box, table header and figure panel prints as bare white. */
+* { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+html, body { background: #FFFFFF; }
+body { font-size: 10.4pt; line-height: 1.52; }
+
+/* the on-screen sidebar layout collapses to a single measure */
+.shell { display: block; max-width: none; }
+.printdoc, .wrap { max-width: none; margin: 0; padding: 0; }
+
+/* ---- cover ---------------------------------------------------------------- */
+.mast {
+  background: none; border-bottom: 0; padding: 0; margin: 0;
+  min-height: 232mm;                       /* fills page 1 so the TOC starts on 2 */
+  display: flex; flex-direction: column; justify-content: center;
+  break-after: page;
+}
+.mast h1 { font-size: 46pt; margin-bottom: 6mm; }
+.standfirst { font-size: 13pt; max-width: none; margin-bottom: 10mm; }
+.srcs { font-size: 9.5pt; gap: 5mm; }
+
+/* ---- contents ------------------------------------------------------------- */
+.toc { break-after: page; padding-top: 4mm; }
+.toc-brand { font-family: inherit; font-weight: 800; font-size: 20pt;
+             color: var(--ink, #111); letter-spacing: -.02em; }
+.toc-sub { font-size: 9pt; letter-spacing: .14em; text-transform: uppercase;
+           color: var(--faint, #888); margin: 2mm 0 8mm; }
+.toc nav { columns: 2; column-gap: 12mm; }
+.toc h4 { font-size: 8.5pt; letter-spacing: .14em; text-transform: uppercase;
+          color: var(--accent, #333); margin: 0 0 3mm; font-weight: 700; break-after: avoid; }
+.toc ol + h4 { margin-top: 7mm; }        /* 4 groups flow through 2 columns; forcing a
+                                            column break per group overflows onto a 3rd page */
+.toc section { break-inside: avoid; }
+.toc ol { list-style: none; margin: 0; padding: 0; }
+.toc li { margin: 0; break-inside: avoid; }
+.toc a { display: flex; gap: 3mm; text-decoration: none; color: var(--body, #222);
+         font-size: 10pt; padding: 1.6mm 0; border-bottom: 1px solid var(--rule-soft, #e5e5e5); }
+.toc a .n { color: var(--accent, #333); font-variant-numeric: tabular-nums;
+            min-width: 7mm; font-weight: 700; }
+
+/* ---- headings ------------------------------------------------------------- */
+/* A chip-style h2 is inline-block on screen; break-before only applies to a
+   block box, so it must be re-declared display:block to start a new page. */
+h2 {
+  display: block; break-before: page; break-after: avoid;
+  background: none; color: var(--ink, #111);
+  border-top: 2.5pt solid var(--ink, #111); border-bottom: .75pt solid var(--rule, #ddd);
+  padding: 3mm 0; margin: 0 0 9mm; font-size: 11pt; letter-spacing: .15em;
+}
+h3 { font-size: 19pt; margin: 11mm 0 1mm; break-after: avoid; break-inside: avoid; }
+h4 { font-size: 12.5pt; margin: 7mm 0 1mm; break-after: avoid; }
+h5 { break-after: avoid; }
+.dek { font-size: 10.5pt; margin-bottom: 5mm; break-before: avoid; }
+
+/* ---- blocks --------------------------------------------------------------- */
+/* Figures and code must never split. Tables MUST be allowed to split: forcing a
+   long table whole pushes it to a fresh page and leaves the previous one half
+   empty. Rows stay intact and thead repeats on each continuation page. */
+figure, .code, .box, .card, .kv, .two { break-inside: avoid; }
+figure { box-shadow: none; overflow: visible; padding: 5mm 5mm 3mm; margin-bottom: 6mm; }
+figcaption { font-size: 9pt; }
+.tw { box-shadow: none; overflow: visible; margin-bottom: 6mm; break-inside: auto; }
+thead { display: table-header-group; }
+tr { break-inside: avoid; }
+table { font-size: 8.4pt; }
+th { padding: 2mm 2.5mm; font-size: 7.4pt; }
+td { padding: 1.8mm 2.5mm; }
+td.m, th.m, .mono { font-size: 7.8pt; }
+caption { font-size: 8.6pt; padding: 2mm 2.5mm; }
+.code { box-shadow: none; margin-bottom: 6mm; }
+.code pre { font-size: 7.9pt; line-height: 1.5; white-space: pre-wrap; }
+.code .hd { font-size: 7.4pt; }
+.box { font-size: 10pt; margin-bottom: 6mm; }
+.kv { font-size: 10pt; }
+p code, li code, td code, .box code { white-space: normal; }
+
+p, li { orphans: 3; widows: 3; }
+main a, .printdoc a { color: var(--ink, #111); text-decoration: none; }
+.endnote { break-inside: avoid; font-size: 9pt; }
+
+/* ---- MathJax (tex-svg) ---------------------------------------------------- */
+/* Display equations are block boxes that must not straddle a page break, and a
+   long one has to be allowed to scroll rather than push the measure wider. */
+mjx-container[display="true"] { break-inside: avoid; margin: 4mm 0 !important; }
+mjx-container { overflow-x: auto; overflow-y: hidden; }
+mjx-container svg { max-width: 100%; }
+.eqwrap { break-inside: avoid; }

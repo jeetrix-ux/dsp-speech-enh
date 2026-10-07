@@ -1,0 +1,12 @@
+data/
+c/host/*.exe
+c/host/*.pdb
+c/build_c6x/
+ccs/*/build/
+ccs/*/Debug/
+__pycache__/
+tools/pesq/*.tar.gz
+docs/brief/source/proof/
+docs/brief/source/notes-print.html
+*.lib
+*.pdb

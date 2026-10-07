@@ -1,0 +1,70 @@
+
+<h2 id="s4">Part II &nbsp;&middot;&nbsp; 4</h2>
+<h3>Reading the paper closely: five findings</h3>
+<p class="dek">We implemented every equation of [1] literally before simplifying anything. Five
+things came out of that, three of which are exact algebraic simplifications that remove whole
+stages from the embedded version at no cost in output.</p>
+
+<p>These findings are why this proposal is not just &ldquo;port a MATLAB script to C&rdquo;. Each
+one is checked numerically in our reference model (<span class="mono">model/hybrid.py</span>,
+function <span class="mono">check_findings</span>) on real NOIZEUS speech. The differences quoted
+are the largest absolute sample difference between the literal and simplified outputs, on signals
+of amplitude about 0.3.</p>
+
+<h4>Finding 1: the iterative refinement is a constant offset</h4>
+<p>In eqs. (26)&ndash;(29), the residual after the first subtraction has magnitude
+\(|R|=|X|-|X_{\text{pre}}|\), which is at most \(\alpha\hat N_{\min}\). The refinement subtracts
+\(\alpha_t\hat N_{\min}\) from it, with \(\alpha_t=\gamma\alpha&gt;\alpha\), so eq. (28) always
+falls to its floor \(\epsilon\). Every iteration therefore adds exactly \(\epsilon\), and the whole
+loop reduces to</p>
+\[X_{\text{final}}=\left(|X_{\text{pre}}|+K\epsilon\right)e^{j\phi}\qquad\text{(K iterations)}\]
+<p><strong>Checked:</strong> literal and closed form differ by at most \(5.6\times10^{-17}\). On the
+DSP this removes two complex subtractions, two magnitudes and two comparisons per bin per
+iteration.</p>
+
+<h4>Finding 2: &ldquo;phase-aware&rdquo; wavelet thresholding is ordinary soft thresholding</h4>
+<p>Eqs. (8)&ndash;(11) split each DWT coefficient into magnitude and phase, threshold the
+magnitude, then put the phase back. The DWT of a real signal has real coefficients, so the phase is
+either 0 or \(\pi\) and \(e^{j\phi}\) is just the sign. The step is exactly
+\(\operatorname{sign}(D)\max(|D|-T,0)\), Donoho's soft threshold [5]. No <span class="mono">atan2</span>,
+<span class="mono">cos</span> or <span class="mono">sin</span> is needed on the board.</p>
+
+<h4>Finding 3: residual fusion cancels the bilateral filter, and needs no second DWT</h4>
+<p>Eq. (16) rebuilds the residual from its <em>unmodified</em> approximation band. The DWT is linear,
+and with periodic extension it is orthogonal, so the residual's approximation band is exactly
+\(A-\hat A\). The final output's approximation band is then \(\hat A+(A-\hat A)=A\): the bilateral
+filter of eq. (12) has no effect on the output at all. The same argument puts the whole residual
+branch in the coefficient domain:</p>
+\[s=\mathrm{IDWT}\!\left(A,\;\hat D+\operatorname{soft}\!\left(D-\hat D,\;\tau\right)\right)\]
+<p>So eqs. (12)&ndash;(17) need <strong>one</strong> DWT/IDWT pair instead of two, and no bilateral
+filter. <strong>Checked:</strong> with and without the bilateral filter the outputs differ by at
+most \(3.1\times10^{-16}\), and the coefficient-domain form matches the literal two-transform chain
+to \(1.6\times10^{-14}\).</p>
+
+<h4>Finding 4: smoothing complex spectra across frames cancels half the bins</h4>
+<p>Eq. (30) averages the <em>complex</em> spectra of neighbouring frames. With the usual 50&nbsp;%
+overlap (hop \(M=N/2\)), a steady component in bin \(k\) advances in phase by \(2\pi kM/N=\pi k\)
+from one frame to the next. Every odd bin flips sign between frames, and averaging cancels it. We
+measured this on the tuning set: literal complex smoothing gives PESQ 1.77 and STOI 0.68, while
+smoothing magnitudes and keeping each frame's own phase gives PESQ 1.92 and STOI 0.78. We use
+magnitude smoothing and will state the change.</p>
+
+<h4>Finding 5: two equations that cannot work as written in a streaming system</h4>
+<ul class="tight">
+  <li><strong>Eq. (23)</strong>, \(\hat N_{\min}=\min\{\hat N_{\min},\hat N\}\), can only ever
+  decrease, so the noise estimate can never follow noise that gets louder. We replace it with
+  Martin's sliding-window minimum [4]: four sub-windows of 12 frames, 0.77&nbsp;s in all.</li>
+  <li><strong>Eq. (7)</strong> multiplies a threshold that is already in signal units by the
+  coefficients' standard deviation. The result changes with the input's scale, so the same speech
+  gives different thresholds as 16-bit integers and as floats in \([-1,1]\). We follow the
+  paper's MATLAB convention (floats in \([-1,1]\)) and report it. This matters for the fixed-point
+  version.</li>
+</ul>
+
+<div class="box exam">
+  <span class="tag">What these findings buy the project</span>
+  <p>Before writing a line of DSP code, the embedded version already drops the iteration loop, the
+  bilateral filter, half of the wavelet transforms and every trigonometric call from the DWT stage,
+  and each removal is proven exact. We will measure the cycles saved on the board, literal against
+  simplified, as a row of the results table. This analysis is our own and is not in [1].</p>
+</div>

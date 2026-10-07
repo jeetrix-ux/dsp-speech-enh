@@ -1,0 +1,51 @@
+<header class="mast">
+  <p class="eyebrow">EC1311 Digital Signal Processing Lab &nbsp;&middot;&nbsp; Mini-project problem statement &nbsp;&middot;&nbsp; October 2026</p>
+  <h1>Hybrid Speech<br>Enhancement, Live<span class="sub">Real-time DWT + spectral subtraction on the TMS320C6748</span></h1>
+  <p class="standfirst">A 2025 <em>IEEE Access</em> paper combines an improved spectral subtractor with a
+  wavelet denoiser and reports strong PESQ and STOI gains, but only in offline MATLAB. By the paper's
+  own timing it runs about three times slower than real time. We propose to take this method onto a
+  456&nbsp;MHz DSP, make it stream frame by frame through the board's audio codec, measure what each
+  stage costs in cycles, and find out whether the wavelet half earns its keep. This brief sets out
+  the problem, what a close reading of the paper turned up, the system we will build, preliminary
+  results from our reference model, and a four-week plan.</p>
+  <div class="srcs">
+    <div><b>Anchor paper</b>Y. Iqbal <i>et al.</i>, &ldquo;A Hybrid Speech Enhancement Technique Based on DWT and Spectral Subtraction,&rdquo; <i>IEEE Access</i> 13, 2025. doi:10.1109/ACCESS.2025.3546434</div>
+    <div><b>Target hardware</b>TI TMDSLCDK6748: TMS320C6748 C674x floating-point DSP at 456&nbsp;MHz, TLV320AIC3106 codec, XDS100v3 emulator.</div>
+    <div><b>Toolchain</b>Code Composer Studio 12.8, TI C6000 compiler 8.3.12. Python reference model and scoring (PESQ P.862, STOI).</div>
+    <div><b>Scope</b>Team of three, four weeks to the demo and a six-page IEEE-format paper.</div>
+  </div>
+</header>
+
+<aside class="rail">
+  <div class="rail-brand">Problem-statement brief</div>
+  <div class="rail-sub">4 parts &middot; 5 figures &middot; 12 sections</div>
+  <nav>
+    <h4>Part I &mdash; The problem</h4>
+    <ol>
+      <li><a href="#s1"><span class="n">1</span><span>Problem statement</span></a></li>
+      <li><a href="#s2"><span class="n">2</span><span>Why this problem</span></a></li>
+      <li><a href="#s3"><span class="n">3</span><span>The anchor paper, exactly</span></a></li>
+    </ol>
+    <h4>Part II &mdash; What we will build</h4>
+    <ol>
+      <li><a href="#s4"><span class="n">4</span><span>Reading the paper closely: five findings</span></a></li>
+      <li><a href="#s5"><span class="n">5</span><span>The streaming system</span></a></li>
+      <li><a href="#s6"><span class="n">6</span><span>Platform, cost and latency budget</span></a></li>
+      <li><a href="#s7"><span class="n">7</span><span>Preliminary results</span></a></li>
+    </ol>
+    <h4>Part III &mdash; How we will deliver it</h4>
+    <ol>
+      <li><a href="#s8"><span class="n">8</span><span>Objectives, contributions, deliverables</span></a></li>
+      <li><a href="#s9"><span class="n">9</span><span>Four-week phase plan</span></a></li>
+      <li><a href="#s10"><span class="n">10</span><span>Team split and evaluation protocol</span></a></li>
+      <li><a href="#s11"><span class="n">11</span><span>Risks</span></a></li>
+    </ol>
+    <h4>Part IV &mdash; Reference</h4>
+    <ol>
+      <li><a href="#s12"><span class="n">12</span><span>References</span></a></li>
+    </ol>
+  </nav>
+</aside>
+
+<main>
+<div class="wrap">
