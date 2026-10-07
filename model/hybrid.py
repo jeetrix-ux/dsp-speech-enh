@@ -37,8 +37,8 @@ class Params:
     # --- DWT stage, Sec. III-A of [1] ---
     wavelet: str = "sym10"       # best wavelet in [1], Tables 1-2
     level: int = 2               # L = 2 in [1]
-    l1_alpha: float = 0.25       # alpha of eq. (4)   (not given in [1]; tuned on sp01-05)
-    l2_beta: float = 0.1         # beta of eq. (4)    (value not given in [1])
+    l1_alpha: float = 0.10       # alpha of eq. (4)   (not given in [1]; eval/tune_dwt.py)
+    l2_beta: float = 0.3         # beta of eq. (4)    (not given in [1]; eval/tune_dwt.py)
     var_adjust: bool = True      # eq. (7)
     bilateral: bool = True       # eq. (12) on the approximation band
     bil_radius: int = 2
@@ -46,6 +46,10 @@ class Params:
     bil_sigma_r: float = 2.0     # range sigma, in units of the level-1 noise sigma
     residual_fusion: bool = True  # eqs. (14)-(17)
     fast_dwt: bool = False       # True = coefficient-domain closed form, see FINDING 3
+    # --- SNR-gated hybrid (our extension, not in [1]) ---
+    gate_mode: str = "long"      # "frame": per-frame a-posteriori SNR; "long": smoothed SNR
+    gate_db: float = 9.0         # DWT stage only below this estimated SNR (tuned on sp01-05)
+    gate_lambda: float = 0.99    # smoothing of the long-term powers (time constant ~1.6 s)
 
 
 def _window(N):
@@ -76,6 +80,9 @@ class SpectralSubtractor:
     def update_noise(self, mag):
         p = self.p
         E = np.sum(mag ** 2)                                   # eq. (20)
+        self.last_E = E
+        self.last_En = np.sum(self.noise ** 2)
+        self.last_snr_db = 10 * np.log10((E + 1e-20) / (self.last_En + 1e-20))
         if self.frame_no < p.init_frames:
             w = 1.0 / (self.frame_no + 1)                      # plain average to start
             self.noise = (1 - w) * self.noise + w * mag
@@ -206,7 +213,7 @@ def wavelet_universal_frame(y, p: Params):
 # Whole pipeline
 # ---------------------------------------------------------------------------------------
 def enhance(x, method="hybrid", p: Params = None):
-    """method: noisy | ss_classic | wt_classic | ss | dwt | hybrid"""
+    """method: noisy | ss_classic | wt_classic | ss | dwt | hybrid | gated"""
     p = p or Params()
     if method == "noisy":
         return x.copy()
@@ -217,10 +224,29 @@ def enhance(x, method="hybrid", p: Params = None):
     frames = np.stack([xp[i * M:i * M + N] * win for i in range(T)])
     spec = np.fft.rfft(frames, axis=1)
 
-    if method in ("ss", "hybrid"):
+    use_dwt = None
+    if method in ("ss", "hybrid", "gated"):
         ss = SpectralSubtractor(p)
-        spec = np.stack([ss.subtract(spec[i])[0] for i in range(T)])
-        spec = smooth_frames(spec, p.smooth_W, p.smooth_mode)
+        out, g = [], []
+        lE = lN = None
+        for i in range(T):
+            out.append(ss.subtract(spec[i])[0])
+            if method == "gated":
+                # The DWT stage helps at low input SNR and hurts at high SNR (brief, Section 7),
+                # so run it only while the estimated input SNR is low. "long": running global
+                # power SNR (mean E - mean En) / mean En, which tracks the true SNR with
+                # correlation 0.97 on the tuning split (eval/snr_estimator_check.py).
+                if p.gate_mode == "frame":
+                    g.append(ss.last_snr_db < p.gate_db)
+                else:
+                    a = p.gate_lambda
+                    lE = ss.last_E if lE is None else a * lE + (1 - a) * ss.last_E
+                    lN = ss.last_En if lN is None else a * lN + (1 - a) * ss.last_En
+                    est = 10 * np.log10(max(lE - lN, 1e-20) / (lN + 1e-20))
+                    g.append(est < p.gate_db)
+        spec = smooth_frames(np.stack(out), p.smooth_W, p.smooth_mode)
+        if method == "gated":
+            use_dwt = np.array(g)
     elif method == "ss_classic":
         # Boll/Berouti power subtraction, fixed noise from the first frames
         P = np.abs(spec) ** 2
@@ -231,6 +257,8 @@ def enhance(x, method="hybrid", p: Params = None):
     tframes = np.fft.irfft(spec, n=N, axis=1)
     if method in ("dwt", "hybrid"):
         tframes = np.stack([dwt_denoise_frame(f, p) for f in tframes])
+    elif method == "gated":
+        tframes = np.stack([dwt_denoise_frame(f, p) if u else f for f, u in zip(tframes, use_dwt)])
     elif method == "wt_classic":
         tframes = np.stack([wavelet_universal_frame(f, p) for f in tframes])
 

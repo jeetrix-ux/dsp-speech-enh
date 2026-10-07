@@ -10,3 +10,7 @@ docs/brief/source/proof/
 docs/brief/source/notes-print.html
 *.lib
 *.pdb
+paper/*.png
+paper/*.aux
+paper/*.log
+results/*.log

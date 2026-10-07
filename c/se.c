@@ -71,7 +71,7 @@ void se_default_params(se_params *p)
     /* the same values as model/hybrid.py Params() */
     p->vad_kappa = 3.0f;  p->noise_lambda = 0.9f; p->init_frames = 6;
     p->alpha = 2.0f;      p->eps_rel = 0.05f;     p->iters = 2;  p->gamma = 1.2f;
-    p->l1_alpha = 0.25f;  p->l2_beta = 0.1f;      p->var_adjust = 1;
+    p->l1_alpha = 0.10f;  p->l2_beta = 0.3f;      p->var_adjust = 1;
 }
 
 void se_init(se_state *s, se_mode mode, const se_params *p)

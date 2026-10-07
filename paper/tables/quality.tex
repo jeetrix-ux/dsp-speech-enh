@@ -1,0 +1,11 @@
+\begin{table}[t]\centering\caption{Held-out quality, NOIZEUS sp06--sp30, 300 files per row}\label{tab:quality}\setlength{\tabcolsep}{3pt}\footnotesize\begin{tabular}{lcccccc}\toprule
+Method & PESQ & STOI & segSNR & SI-SDR & STOI & PESQ \\
+ & & & dB & dB & 0\,dB & 15\,dB \\\midrule
+Noisy input & 1.77 & 0.801 & 0.28 & 6.96 & 0.651 & 2.24 \\
+Classical SS \cite{boll1979,berouti1979} & 2.08 & \textbf{0.812} & \textbf{2.93} & \textbf{10.30} & 0.650 & 2.73 \\
+Wavelet shrinkage \cite{donoho1995} & 1.79 & 0.757 & -0.39 & 4.96 & 0.616 & 2.17 \\
+Improved SS \cite{iqbal2025} & \textbf{2.10} & 0.809 & 1.41 & 8.35 & 0.661 & 2.68 \\
+DWT stage \cite{iqbal2025} alone & 1.76 & 0.799 & -0.33 & 4.52 & 0.652 & 2.20 \\
+Hybrid SS--DWT \cite{iqbal2025} & 2.07 & 0.808 & 0.86 & 5.93 & 0.667 & 2.62 \\
+SNR-gated hybrid (ours) & 2.10 & 0.810 & 1.33 & 7.82 & 0.667 & 2.67 \\
+\bottomrule\end{tabular}\end{table}

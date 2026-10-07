@@ -1,0 +1,10 @@
+\begin{table}[t]\centering\caption{Initiation interval (cycles per iteration) of the inner loops as scheduled by cl6x 8.3.12 at -O3; -- = not software-pipelined; a/b = two compiled copies of the loop (standalone and inlined)}\label{tab:swp}\footnotesize\begin{tabular}{lcccc}\toprule
+Loop & baseline & +DWT & +FFT & +calls \\\midrule
+FFT butterfly & 50/29 & 50/29 & 5 & 5 \\
+IFFT scaling & 20/2 & 20/2 & 1 & 1 \\
+Noise update & 36 & 36 & 3 & 3 \\
+Spectral magnitude & -- & -- & -- & 7 \\
+DWT analysis & -- & 20 & 20 & 20 \\
+DWT synthesis & -- & 37 & 37 & 37 \\
+Threshold / shrink & -- & -- & -- & 10 \\
+\bottomrule\end{tabular}\end{table}
