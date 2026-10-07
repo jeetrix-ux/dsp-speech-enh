@@ -22,7 +22,7 @@ Deadline: about 4 Nov 2026. Team of three: A platform, B algorithm in C, C evalu
 - [x] PESQ (ITU P.862 C code built with zig, `tools/pesq/pesq.dll`) + STOI harness: `eval/metrics.py`
 - [x] Tuning on sp01-05 only (`eval/tune.py`); held-out evaluation, 1,800 files: `results/prelim_eval.csv`
 - [x] Brief PDF (`docs/brief/`) and slide deck (claude.ai artifact)
-- [x] Plain-C model `c/se.c`: matches Python to 3e-7 in all four modes (`eval/compare_c.py`)
+- [x] Plain-C model `c/se.c`: matches Python to <= 2.6e-6 in all four modes, all 360 files of the 12 conditions (`eval/compare_c.py --all`)
 - [x] Compiles with TI cl6x 8.3.12 for C6748; software-pipelining report read
 - [x] CCS project `ccs/se_offline` (projectspec): imports and builds headless with 0 errors
 - [x] Board input/scoring scripts: `eval/make_input.py`, `eval/score_board.py`
