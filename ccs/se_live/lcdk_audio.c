@@ -141,25 +141,37 @@ static void i2c_init(void)
     REG(I2C0 + ICMDR) = ICMDR_IRS;                 /* out of reset                     */
 }
 
-/* write one AIC3106 register; returns 0 on success, -1 on NACK or timeout */
+/* stage << 16 | ICSTR of the last failed codec write (0 = none); read it from the debugger */
+volatile unsigned int la_i2c_fail;
+
+static int i2c_fail(unsigned int stage)
+{
+    la_i2c_fail = (stage << 16) | (REG(I2C0 + ICSTR) & 0xFFFFu);
+    return -1;
+}
+
+/* write one AIC3106 register; returns 0 on success, -1 on NACK or timeout.
+   SCD rises before the module has finished its own STOP: a new START issued then is lost
+   (MST is cleared under it, STT stays pending; seen on the board on the second write).
+   So wait for ICMDR.STP and BB to clear first, and load the first byte before START. */
 static int codec_write(unsigned char reg, unsigned char val)
 {
-    long t = 0;
-    while (REG(I2C0 + ICSTR) & ICSTR_BB) if (++t > 1000000) return -1;
+    long t;
+    for (t = 0; (REG(I2C0 + ICMDR) & ICMDR_STP) || (REG(I2C0 + ICSTR) & ICSTR_BB); )
+        if (++t > 1000000) return i2c_fail(1);
     REG(I2C0 + ICSTR) = ICSTR_SCD | ICSTR_NACK;    /* clear stale flags */
     REG(I2C0 + ICSAR) = AIC3106_ADDR;
     REG(I2C0 + ICCNT) = 2;
+    REG(I2C0 + ICDXR) = reg;
     REG(I2C0 + ICMDR) = ICMDR_IRS | ICMDR_MST | ICMDR_TRX | ICMDR_STT | ICMDR_STP | ICMDR_FREE;
     for (t = 0; !(REG(I2C0 + ICSTR) & ICSTR_ICXRDY); )
-        if ((REG(I2C0 + ICSTR) & ICSTR_NACK) || ++t > 1000000) return -1;
-    REG(I2C0 + ICDXR) = reg;
-    for (t = 0; !(REG(I2C0 + ICSTR) & ICSTR_ICXRDY); )
-        if ((REG(I2C0 + ICSTR) & ICSTR_NACK) || ++t > 1000000) return -1;
+        if ((REG(I2C0 + ICSTR) & ICSTR_NACK) || ++t > 1000000) return i2c_fail(2);
     REG(I2C0 + ICDXR) = val;
     for (t = 0; !(REG(I2C0 + ICSTR) & ICSTR_SCD); )
-        if (++t > 1000000) return -1;
+        if (++t > 1000000) return i2c_fail(3);
+    if (REG(I2C0 + ICSTR) & ICSTR_NACK) return i2c_fail(4);
     REG(I2C0 + ICSTR) = ICSTR_SCD;
-    return (REG(I2C0 + ICSTR) & ICSTR_NACK) ? -1 : 0;
+    return 0;
 }
 
 /* AIC31Reset + AIC31DataConfig(I2S, 16-bit) + AIC31SampleRateConfig(BOTH, 8000)

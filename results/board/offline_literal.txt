@@ -1,0 +1,40 @@
+cpu: Texas Instruments XDS100v3 USB Debug Probe/ICEPICK_C
+cpu: Texas Instruments XDS100v3 USB Debug Probe/C674X_0
+cpu: Texas Instruments XDS100v3 USB Debug Probe/PRU_0
+cpu: Texas Instruments XDS100v3 USB Debug Probe/PRU_1
+connecting...
+connected; loading C:\Users\jeetm\AppData\Local\Temp\claude\C--Users-jeetm\64f4c0dc-7d17-4ddb-ba9b-f973555e9015\scratchpad\board\se_offline_literal.out
+loaded; running
+Hybrid SS-DWT enhancer, LITERAL equations of [1], C6748 @ 456 MHz, N=256, hop=128
+bypass  hops= 177  first=  14544  median=  26847  max=  26847 cycles  =   58.9 us median,  0.37 % of the 16 ms budget
+        window+FFT    median   11556 cycles
+        VAD+noise+SS  median    1718 cycles
+        smooth+IFFT   median   12094 cycles
+        DWT stage     median      32 cycles
+        OLA           median    1402 cycles
+ss      hops= 177  first=  74947  median=  96403  max=  97173 cycles  =  211.4 us median,  1.32 % of the 16 ms budget
+        window+FFT    median   11556 cycles
+        VAD+noise+SS  median   63718 cycles
+        smooth+IFFT   median   19638 cycles
+        DWT stage     median      32 cycles
+        OLA           median    1414 cycles
+dwt     hops= 177  first=  14299  median= 354994  max= 368930 cycles  =  778.5 us median,  4.87 % of the 16 ms budget
+        window+FFT    median   11622 cycles
+        VAD+noise+SS  median    1719 cycles
+        smooth+IFFT   median   12104 cycles
+        DWT stage     median  328041 cycles
+        OLA           median    1463 cycles
+hybrid  hops= 177  first=  75018  median= 427364  max= 439166 cycles  =  937.2 us median,  5.86 % of the 16 ms budget
+        window+FFT    median   11622 cycles
+        VAD+noise+SS  median   63882 cycles
+        smooth+IFFT   median   19639 cycles
+        DWT stage     median  330713 cycles
+        OLA           median    1463 cycles
+gated   hops= 177  first=  75026  median=  96999  max= 439190 cycles  =  212.7 us median,  1.33 % of the 16 ms budget
+        window+FFT    median   11556 cycles
+        VAD+noise+SS  median   63908 cycles
+        smooth+IFFT   median   19639 cycles
+        DWT stage     median      40 cycles
+        OLA           median    1414 cycles
+done
+halted after 275.305 s, PC = 0x80d2c0

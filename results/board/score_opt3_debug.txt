@@ -1,0 +1,6 @@
+sp01 babble 5 dB
+bypass  PESQ 1.716  STOI 0.776  segSNR  -1.50  max|board-PC C| 8.9e-08
+ss      PESQ 1.810  STOI 0.776  segSNR   0.15  max|board-PC C| 8.9e-08
+dwt     PESQ 1.764  STOI 0.777  segSNR  -1.68  max|board-PC C| 1.0e-07
+hybrid  PESQ 1.879  STOI 0.779  segSNR  -0.09  max|board-PC C| 9.7e-08
+gated   PESQ 1.833  STOI 0.775  segSNR   0.16  max|board-PC C| 8.9e-08
