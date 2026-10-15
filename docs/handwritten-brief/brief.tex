@@ -1,0 +1,773 @@
+% Project brief, full version (every equation and computation, spaced for copying by hand).
+% The compact 2-page version is brief_2page.tex.   Build: tectonic brief.tex
+\documentclass[12pt,a4paper]{article}
+\usepackage[margin=2.4cm]{geometry}
+\usepackage{amsmath,amssymb,booktabs,enumitem,array,tabularx,xcolor}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage[hidelinks,hypertexnames=false]{hyperref}
+
+\linespread{1.25}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{8pt}
+\setlist{itemsep=4pt,topsep=4pt,leftmargin=*}
+\setlength{\abovedisplayskip}{12pt}
+\setlength{\belowdisplayskip}{12pt}
+\renewcommand{\arraystretch}{1.35}
+\pagestyle{plain}
+
+% paper equation numbers are kept as (P18), (P24) ... ; our own equations are numbered (1), (2) ...
+\newcommand{\peq}[1]{\tag{P#1}}
+\newcommand{\sect}[1]{\section*{#1}\addcontentsline{toc}{section}{#1}}
+\newcommand{\sub}[1]{\subsection*{#1}}
+\newcommand{\soft}{\operatorname{soft}}
+\newcommand{\sign}{\operatorname{sign}}
+\newcommand{\Nmin}{\hat N_{\min}}
+\newcommand{\where}{\par\vspace{-2pt}\textit{where}\ }
+
+\newcommand{\keybox}[1]{\par\noindent\fcolorbox{black!60}{black!4}{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{#1}}\par}
+
+\tikzset{blk/.style={draw,rounded corners=2pt,minimum height=9mm,align=center,font=\small,inner sep=4pt},
+         arr/.style={-{Stealth[length=2.2mm]},thick}}
+
+\begin{document}
+
+\begin{center}
+{\Large\bfseries Real-Time Hybrid Spectral Subtraction--DWT\\[4pt]
+Speech Enhancement on the TMS320C6748 DSP}\\[12pt]
+{\large EC1311 DSP Lab Mini-Project \quad$\cdot$\quad Project brief}\\[10pt]
+\textbf{Team}\\[4pt]
+\setlength{\tabcolsep}{18pt}%
+\begin{tabular}{ccc}
+Jeet Milishia & Manav Prajapati & Vamsi Krishna \\
+24ECB0B25 & 24ECB0B34 & 24ECB0B62
+\end{tabular}
+\end{center}
+
+\vspace{6pt}
+\keybox{\textbf{At a glance.}
+\begin{itemize}
+  \item \textbf{What:} a single-channel speech enhancer that runs in real time on the TMS320C6748 LCDK
+        (LINE IN $\rightarrow$ DSP $\rightarrow$ LINE OUT).
+  \item \textbf{Algorithm:} hybrid spectral subtraction (SS) + discrete wavelet transform (DWT) of
+        Iqbal \emph{et al.}, IEEE Access 2025~[1], made causal and frame-based.
+  \item \textbf{Numbers we deliver:} SNR, SDR, PESQ and STOI on NOIZEUS; cycles per frame and latency
+        measured on the board.
+  \item \textbf{Our contribution beyond porting:} five findings on the paper's equations; three
+        of them remove about half of the computation with no change in output.
+\end{itemize}}
+
+\tableofcontents
+
+%=====================================================================================================
+\newpage
+\sect{1. Project description}
+
+\sub{1.1 Problem}
+Background noise from babble, cars and streets degrades both the \emph{quality} (how pleasant speech
+sounds) and the \emph{intelligibility} (how many words are understood) of speech in phones, hearing
+aids and voice interfaces. With a single microphone, the enhancer must estimate the noise from the
+noisy signal alone, and it must do so causally, frame by frame, with low delay.
+
+\sub{1.2 Objectives}
+\begin{enumerate}[label=\textbf{O\arabic*.}]
+  \item Turn the offline hybrid SS--DWT method of [1] into a causal, frame-based algorithm.
+  \item Implement it in C on the TMS320C6748 and run it live: noisy speech into LINE IN, enhanced
+        speech out of LINE OUT.
+  \item Measure the quality of the board output (SNR, SDR, PESQ, STOI) against the clean speech.
+  \item Measure the cost on the board: cycles per block, share of the real-time budget, latency and
+        memory.
+  \item Check every equation of [1] numerically and simplify where the algebra allows it.
+\end{enumerate}
+
+\sub{1.3 Why this paper needs work before it can run on a DSP}
+The paper gives only an offline MATLAB version. It processes a whole recording at once: thresholds
+are computed over the full file, the noise estimate averages all noise frames of the file, and the
+one reported cost is 7.83\,s of MATLAB time for a 2.49\,s sentence, i.e.
+\[
+\frac{7.83\ \text{s}}{2.49\ \text{s}} \approx 3.1\times \text{ slower than real time}.
+\]
+A real-time version cannot look at the future of the signal, so every whole-file step has to be
+replaced by a streaming one.
+
+\sub{1.4 Hardware signal path}
+\begin{center}
+\begin{tikzpicture}[node distance=18mm]
+  \node[blk,minimum width=30mm] (src) {Phone\\(noisy speech)};
+  \node[blk,minimum width=30mm,right=of src] (adc) {AIC3106 ADC\\8\,kHz};
+  \node[blk,minimum width=30mm,below=14mm of adc] (dsp) {C6748\\enhancer};
+  \node[blk,minimum width=30mm,left=of dsp] (dac) {AIC3106 DAC};
+  \node[blk,minimum width=30mm,below=14mm of dac] (hp) {Headphones};
+  \draw[arr] (src) -- node[above,font=\small]{LINE IN} (adc);
+  \draw[arr] (adc) -- node[right,font=\small]{McASP} (dsp);
+  \draw[arr] (dsp) -- node[above,font=\small]{McASP} (dac);
+  \draw[arr] (dac) -- node[right,font=\small]{LINE OUT} (hp);
+\end{tikzpicture}
+\end{center}
+The codec samples at 8\,kHz. The McASP raises an interrupt per sample; the interrupt fills one of
+two 128-sample buffers (ping-pong), and the main loop processes one full buffer (one hop) while the
+other one fills.
+
+\sub{1.5 Lab experiments this project builds on}
+\begin{itemize}
+  \item Experiment 2: overlap-add (OLA) block processing.
+  \item Experiments 3--4: FFT and IFFT on the C6748.
+  \item Experiment 5: FIR filtering (the DWT is a two-channel FIR filter bank).
+\end{itemize}
+
+%=====================================================================================================
+\sect{2. Understanding of the paper}
+
+\textbf{Reference [1]:} Y.\ Iqbal, T.\ Zhang, T.\ S.\ Gunawan \emph{et al.}, ``A Hybrid Speech
+Enhancement Technique Based on Discrete Wavelet Transform and Spectral Subtraction,''
+\emph{IEEE Access}, vol.~13, pp.~39765--39781, 2025.
+
+\sub{2.1 Signal model and idea}
+The noisy signal is clean speech plus additive noise:
+\begin{equation}
+y(n) = s(n) + d(n).
+\end{equation}
+Each classical method fails in its own way. Spectral subtraction removes steady noise cheaply but
+leaves \emph{musical noise}: isolated spectral peaks that survive the subtraction and sound like
+random tones. Wavelet thresholding handles transients, but a single fixed threshold also removes
+quiet speech. The hybrid runs SS first to lower the noise floor, then a DWT stage to clean up the
+residual noise and the musical noise left by SS.
+
+\begin{center}
+\begin{tikzpicture}[node distance=5mm]
+  \node[blk] (y) {$y(n)$};
+  \node[blk,right=of y] (ss) {Stage 1\\Improved SS};
+  \node[blk,right=of ss] (dwt) {Stage 2\\DWT-AT};
+  \node[blk,right=of dwt] (s) {$\hat s(n)$};
+  \draw[arr] (y) -- (ss); \draw[arr] (ss) -- (dwt); \draw[arr] (dwt) -- (s);
+\end{tikzpicture}
+\end{center}
+Equation numbers from the paper are written (P1)--(P32). Our own equations are numbered (1), (2),~\dots
+
+%-----------------------------------------------------------------------------------------------------
+\sub{2.2 Stage 1: improved spectral subtraction}
+
+\textbf{(a) Framing and STFT.} The signal is cut into overlapping frames of $N$ samples with hop $M$:
+\begin{equation}
+x_i(t) = y(t + iM), \qquad t = 0,1,\dots,N-1, \peq{18}
+\end{equation}
+\where $i$ is the frame index. Each frame is windowed, transformed with the FFT and split into
+magnitude and phase:
+\begin{equation}
+X_i(f) = |X_i(f)|\,e^{j\phi_i(f)}. \peq{19}
+\end{equation}
+
+\textbf{(b) Voice activity detection.} The frame energy is
+\begin{equation}
+E_i = \sum_{f} |X_i(f)|^2, \peq{20}
+\end{equation}
+and a frame is marked as speech when its energy exceeds a threshold:
+\begin{equation}
+\mathrm{VAD}(i) =
+\begin{cases}
+1, & E_i > E_{th} \quad\text{(speech)}\\
+0, & E_i \le E_{th} \quad\text{(noise only)}
+\end{cases} \peq{21}
+\end{equation}
+
+\textbf{(c) Noise spectrum.} The noise magnitude spectrum is the average over the $K$ noise-only
+frames:
+\begin{equation}
+\hat N(f) = \frac{1}{K}\sum_{k=1}^{K} |X_k(f)|\cdot[\mathrm{VAD}(k)=0]. \peq{22}
+\end{equation}
+
+\textbf{(d) Minimum statistics.} The estimate is refined by keeping its minimum over time:
+\begin{equation}
+\Nmin(f) = \min\big(\Nmin(f),\ \hat N(f)\big). \peq{23}
+\end{equation}
+
+\textbf{(e) Over-subtraction with a spectral floor.}
+\begin{equation}
+|X_{\mathrm{pre},i}(f)| = \max\big(|X_i(f)| - \alpha\,\Nmin(f),\ \epsilon\big), \peq{24}
+\end{equation}
+\where $\alpha > 1$ is the subtraction factor and $\epsilon$ is a small floor that keeps the
+magnitude positive.
+
+\textbf{(f) Phase-aware reconstruction.} The noisy phase is put back:
+\begin{equation}
+\tilde X_i(f) = |X_{\mathrm{pre},i}(f)|\,e^{j\phi_i(f)}. \peq{25}
+\end{equation}
+
+\textbf{(g) Iterative refinement.} For $t = 1,\dots,K_{\mathrm{it}}$ iterations:
+\begin{align}
+\alpha_{t+1} &= \gamma\,\alpha_t, \qquad \gamma > 1, \peq{26}\\
+R_i(f) &= X_i(f) - \tilde X_i(f), \peq{27}\\
+R_{\mathrm{ref},i}(f) &= \max\big(|R_i(f)| - \alpha_t\,\Nmin(f),\ \epsilon\big), \peq{28}\\
+X_{\mathrm{final},i}(f) &= \tilde X_i(f) + R_{\mathrm{ref},i}(f). \peq{29}
+\end{align}
+
+\textbf{(h) Spectral smoothing across frames} (against musical noise), with half-width $W$:
+\begin{equation}
+X_{\mathrm{sm},i}(f) = \frac{1}{2W+1}\sum_{w=-W}^{W} X_{\mathrm{final},i+w}(f). \peq{30}
+\end{equation}
+
+\textbf{(i) Inverse STFT and overlap-add.}
+\begin{gather}
+x_{\mathrm{sm},i}(t) = \mathrm{IFFT}\big(X_{\mathrm{sm},i}(f)\big), \peq{31}\\
+S(t) = \sum_i x_{\mathrm{sm},i}(t - iM)\,w(t - iM). \peq{32}
+\end{gather}
+
+%-----------------------------------------------------------------------------------------------------
+\sub{2.3 Stage 2: DWT with adaptive thresholds (DWT-AT)}
+
+\textbf{(a) Decomposition.} The SS output is split into one approximation band and $L$ detail bands:
+\begin{equation}
+x(t) = \sum_k A_{L,k}\,\phi_{L,k}(t) + \sum_{l=1}^{L}\sum_k D_{l,k}\,\psi_{l,k}(t), \peq{1}
+\end{equation}
+\where $\phi$ is the scaling function (low-pass) and $\psi$ the wavelet (high-pass). The paper uses
+Sym10 with $L = 2$ levels. In practice the DWT is a two-channel FIR filter bank with low-pass
+$h[m]$ and high-pass $g[m]$ (20 taps each for Sym10), followed by downsampling by 2:
+\begin{align}
+A_{l+1}[k] &= \sum_{m} h[m]\,A_l[2k - m], \\
+D_{l+1}[k] &= \sum_{m} g[m]\,A_l[2k - m], \qquad A_0 = x.
+\end{align}
+For a 256-sample frame at 8\,kHz with periodic extension:
+
+\begin{center}
+\begin{tabular}{lccc}
+\toprule
+Band & Coefficients & Frequency range & Content \\
+\midrule
+$D_1$ & 128 & 2--4\,kHz & fricatives, most noise energy \\
+$D_2$ & 64  & 1--2\,kHz & upper formants \\
+$A_2$ & 64  & 0--1\,kHz & pitch, first formant \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{(b) Base threshold.} The noise level of each detail band is estimated robustly from its
+median, then turned into the universal threshold of Donoho [5]:
+\begin{gather}
+\sigma_l = \frac{\mathrm{median}\,|D_{l,k}|}{0.6745}, \peq{6}\\
+\tau_l = \sigma_l\sqrt{2\ln N}. \peq{5}
+\end{gather}
+The constant 0.6745 is the median of $|z|$ for $z \sim \mathcal N(0,1)$, so for Gaussian noise
+$\sigma_l$ estimates the noise standard deviation, and a few large speech coefficients barely move
+the median. With $N = 256$:
+\[
+\sqrt{2\ln 256} = \sqrt{2 \times 5.545} = \sqrt{11.09} = 3.330.
+\]
+(The paper's other variant, DWT-CT, uses one constant threshold
+$T_{\mathrm{const}} = \sqrt{2\log N}\cdot\mathrm{MAD}$, with
+$\mathrm{MAD} = \mathrm{median}\,|D - \mathrm{median}(D)|$, eqs.~(P2)--(P3). We use DWT-AT, the
+better of the two in [1].)
+
+\textbf{(c) L1--L2 shrinkage.}
+\begin{equation}
+\hat D_{l,k} = \frac{\max\big(|D_{l,k}| - \alpha_1\tau_l,\ 0\big)}{1 + \beta_2}, \peq{4}
+\end{equation}
+\where $\alpha_1$ is the L1 (sparsity) weight and $\beta_2$ the L2 (smoothness) weight. As printed,
+(P4) drops the sign of $D$; we keep it, $\hat D = \sign(D)\cdot(\dots)$.
+
+\textbf{(d) Threshold adjusted by variance.}
+\begin{equation}
+T_l = \tau_l\sqrt{\mathrm{Var}(D_l)}. \peq{7}
+\end{equation}
+
+\textbf{(e) ``Phase-aware'' soft thresholding.} Each coefficient is split into magnitude and phase,
+the magnitude is soft-thresholded and the phase is put back:
+\begin{gather}
+|D| = \sqrt{\mathrm{Re}(D)^2 + \mathrm{Im}(D)^2}, \qquad
+\angle D = \tan^{-1}\frac{\mathrm{Im}(D)}{\mathrm{Re}(D)}, \peq{8--9}\\
+\hat m = \max\big(|D| - T,\ 0\big), \qquad
+\hat D = \hat m\,e^{j\angle D}. \peq{10--11}
+\end{gather}
+
+\textbf{(f) Bilateral filter on the approximation band.}
+\begin{equation}
+\hat A[i] = \frac{\sum_{j\in\Omega(i)} \omega_s(j-i)\,\omega_r\big(A[j]-A[i]\big)\,A[j]}
+                 {\sum_{j\in\Omega(i)} \omega_s(j-i)\,\omega_r\big(A[j]-A[i]\big)}, \peq{12}
+\end{equation}
+\where the paper does not give the weights. We use the standard Gaussian forms
+\[
+\omega_s(u) = e^{-u^2/2\sigma_s^2}, \qquad \omega_r(v) = e^{-v^2/2\sigma_r^2},
+\]
+with radius 2, $\sigma_s = 1$ and $\sigma_r = 2\sigma_1$.
+
+\textbf{(g) Reconstruction.}
+\begin{equation}
+x_d = \mathrm{IDWT}\big(\hat A,\ \hat D_1,\dots,\hat D_L\big). \peq{13}
+\end{equation}
+
+\textbf{(h) Residual processing and fusion.}
+\begin{align}
+R &= x - x_d, \peq{14}\\
+D^{R}_{l} &\leftarrow \soft\big(D^{R}_{l},\ T\big) \quad\text{(DWT of } R\text{)}, \peq{15}\\
+R_{\mathrm{ref}} &= \mathrm{IDWT}\big(A^{R},\ D^{R}_1,\dots,D^{R}_L\big), \peq{16}\\
+s &= x_d + R_{\mathrm{ref}}. \peq{17}
+\end{align}
+The soft threshold used throughout is
+\begin{equation}
+\soft(x, T) = \sign(x)\,\max\big(|x| - T,\ 0\big).
+\end{equation}
+
+%-----------------------------------------------------------------------------------------------------
+\sub{2.4 Reported results and the gap}
+\begin{itemize}
+  \item SDR 34.15\,dB, STOI 0.98, PESQ 3.84 on a 7\,s test recording.
+  \item PESQ 2.91 on TIMIT with babble noise at $-5$\,dB.
+\end{itemize}
+\textbf{Gap.} No embedded implementation, no cycle counts and no latency, although the paper says the
+method suits real-time use and names hearing aids as future work. The constants $\alpha$,
+$\epsilon$, $\gamma$, $\alpha_1$, $\beta_2$ and $E_{th}$ are not given.
+
+%=====================================================================================================
+\sect{3. What our close reading found}
+
+We implemented every equation of [1] literally before simplifying anything. Each finding is checked
+numerically in our reference model (\texttt{model/hybrid.py}, \texttt{check\_findings}) on real
+NOIZEUS speech. The differences quoted are the largest sample difference between the literal and the
+simplified output, on signals of amplitude about 0.3.
+
+\sub{Finding 1: the iterative refinement (P26)--(P29) is a constant offset}
+After the first subtraction, $\tilde X$ has the same phase as $X$, so the residual is in phase with
+$X$ and its magnitude is
+\[
+|R| = |X| - |X_{\mathrm{pre}}| \le \alpha\Nmin .
+\]
+Each iteration subtracts $\alpha_t\Nmin$ with $\alpha_t = \gamma^t\alpha > \alpha$, so
+\[
+|R| - \alpha_t\Nmin \le \alpha\Nmin - \gamma^t\alpha\Nmin < 0
+\quad\Longrightarrow\quad R_{\mathrm{ref}} = \epsilon .
+\]
+Every iteration adds exactly $\epsilon$, and $K_{\mathrm{it}}$ iterations reduce to
+\begin{equation}
+X_{\mathrm{final}} = \big(|X_{\mathrm{pre}}| + K_{\mathrm{it}}\,\epsilon\big)\,e^{j\phi}.
+\end{equation}
+\textbf{Worked example} (one bin, $\alpha = 2$, $\gamma = 1.2$, $K_{\mathrm{it}} = 2$):
+$|X| = 1.0$, $\Nmin = 0.3$, $\epsilon = 0.05 \times 0.3 = 0.015$.
+
+\begin{center}
+\begin{tabular}{llll}
+\toprule
+Step & $\alpha_t$ & Computation & Result \\
+\midrule
+(P24) & 2 & $\max(1.0 - 2 \times 0.3,\ 0.015)$ & $0.400$ \\
+Iteration 1 & 2.4 & $|R| = 1.0 - 0.400 = 0.600$;\ \ $0.600 - 0.72 < 0$ & $+0.015 \to 0.415$ \\
+Iteration 2 & 2.88 & $|R| = 1.0 - 0.415 = 0.585$;\ \ $0.585 - 0.864 < 0$ & $+0.015 \to 0.430$ \\
+Closed form & -- & $0.400 + 2 \times 0.015$ & $0.430$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+Checked on speech: literal and closed form differ by at most $5.6\times10^{-17}$.
+
+\sub{Finding 2: ``phase-aware'' wavelet thresholding is ordinary soft thresholding}
+The DWT of a real signal has real coefficients, so $\mathrm{Im}(D) = 0$ and the phase in (P9) is
+$0$ (for $D > 0$) or $\pi$ (for $D < 0$). Then $e^{j\angle D} = \sign(D)$ and (P8)--(P11) become
+\[
+\hat D = \sign(D)\max\big(|D| - T,\ 0\big) = \soft(D, T),
+\]
+which is Donoho's soft threshold [5]. No $\tan^{-1}$, $\cos$ or $\sin$ is needed on the board.
+
+\sub{Finding 3: residual fusion cancels the bilateral filter and needs no second DWT}
+Write the periodized DWT as an orthogonal matrix $\mathbf W$ ($\mathbf W^{T}\mathbf W = \mathbf I$),
+so $\mathbf W x = (A, D)$ and $\mathbf W x_d = (\hat A, \hat D)$. Because the DWT is linear,
+\[
+\mathbf W R = \mathbf W x - \mathbf W x_d = \big(A - \hat A,\ D - \hat D\big).
+\]
+(P15)--(P16) keep the residual's approximation band and soft-threshold its detail bands, so
+\[
+s = x_d + R_{\mathrm{ref}}
+  = \mathbf W^{T}\big(\hat A,\ \hat D\big) + \mathbf W^{T}\big(A - \hat A,\ \soft(D - \hat D, \tau)\big)
+  = \mathbf W^{T}\big(A,\ \hat D + \soft(D - \hat D, \tau)\big).
+\]
+$\hat A$ cancels: the bilateral filter (P12) has no effect on the output, and the whole of
+(P12)--(P17) needs one DWT/IDWT pair instead of two:
+\begin{equation}
+s = \mathrm{IDWT}\Big(A,\ \hat D_l + \soft\big(D_l - \hat D_l,\ \tau_l\big)\Big).
+\end{equation}
+A side effect worth stating: the band $A_2$ (0--1\,kHz) passes through Stage~2 unchanged.
+Checked: with and without the bilateral filter the outputs differ by at most $3.1\times10^{-16}$;
+the one-pair form matches the literal two-pair chain to $1.6\times10^{-14}$.
+
+\sub{Finding 4: smoothing complex spectra (P30) attenuates every odd bin}
+Take a steady sinusoid exactly on bin $k$. Moving the frame by $M$ samples multiplies its DFT by
+$e^{j2\pi kM/N}$. With 50\,\% overlap, $M = N/2$:
+\[
+X_{i+1}(k) = e^{j\pi k}\,X_i(k) = (-1)^k X_i(k).
+\]
+Even bins keep their sign from frame to frame; odd bins alternate. With $W = 1$ the average of three
+frames is
+\[
+\frac{X_{i-1} + X_i + X_{i+1}}{3} =
+\begin{cases}
+X_i(k), & k \text{ even},\\[2pt]
+\dfrac{-X_i + X_i - X_i}{3} = -\dfrac{1}{3}X_i(k), & k \text{ odd}.
+\end{cases}
+\]
+Every odd bin is cut to one third ($20\log_{10}3 = 9.5$\,dB) and sign-flipped, i.e.\ half of the
+spectrum is damaged. Measured on the tuning set: literal complex smoothing gives PESQ 1.77,
+STOI 0.68; smoothing magnitudes and keeping each frame's own phase gives PESQ 1.92, STOI 0.78. We use
+\begin{equation}
+X_{\mathrm{sm},i}(f) = \Big(\frac{1}{2W+1}\sum_{w=-W}^{W} |X_{\mathrm{final},i+w}(f)|\Big)\,e^{j\phi_i(f)}.
+\end{equation}
+
+\sub{Finding 5: two equations that cannot work as written in a streaming system}
+\begin{itemize}
+  \item \textbf{(P23) can only decrease.} $\Nmin = \min(\Nmin, \hat N)$ never rises, so the
+        estimate can never follow noise that gets louder. We use Martin's sliding-window minimum [4]
+        (Section~4.2).
+  \item \textbf{(P7) depends on the input scale.} $\tau$ is already in signal units; multiplying it
+        by $\sqrt{\mathrm{Var}(D)}$, also in signal units, makes $T$ scale with the square of the
+        input. If the input is multiplied by $c$, $T$ grows by $c^2$ while $D$ grows by $c$, so the
+        same speech gets different thresholds as 16-bit integers and as floats in $[-1,1]$. We follow
+        the paper's MATLAB convention (floats in $[-1,1]$) and state it. This matters for a
+        fixed-point version.
+\end{itemize}
+
+\keybox{\textbf{What the findings buy.} Before any DSP code is written, the embedded version drops
+the iteration loop, the bilateral filter, one of the two DWT/IDWT pairs and every trigonometric
+call, and each removal is exact. The board will measure the cycles saved (literal against
+simplified). This analysis is ours; it is not in [1].}
+
+%=====================================================================================================
+\sect{4. Our real-time design}
+
+\sub{4.1 Operating point}
+\begin{center}
+\begin{tabularx}{\linewidth}{>{\raggedright}p{4.6cm}l>{\raggedright\arraybackslash}X}
+\toprule
+Parameter & Value & Source / reason \\
+\midrule
+Sampling rate $f_s$ & 8\,kHz & NOIZEUS is 8\,kHz; AIC3106 supports it \\
+Frame length $N$ & 256 (32\,ms) & speech is quasi-stationary over 20--40\,ms \\
+Hop $M$ & 128 (16\,ms) & 50\,\% overlap \\
+Window & $\sqrt{\text{Hann}}$, analysis + synthesis & sums exactly to 1 (Section 4.4) \\
+VAD factor $\kappa$ & 3 & ours: $E_{th}$ relative to noise \\
+Noise smoothing $\lambda$ & 0.9 & ours: recursive form of (P22) \\
+Initial noise frames & 6 & NOIZEUS has $\approx 150$\,ms of lead-in silence \\
+Min.-statistics window & $4 \times 12$ frames & Martin [4] \\
+Subtraction factor $\alpha$ & 2.0 & not given in [1]; tuned \\
+Floor $\epsilon$ & $0.05\,\Nmin(f)$ & not given in [1]; tuned \\
+Iterations $K_{\mathrm{it}}$, growth $\gamma$ & 2, 1.2 & not given in [1] \\
+Smoothing half-width $W$ & 1 frame & (P30) \\
+Wavelet, levels & Sym10 (20 taps), $L = 2$ & best wavelet in [1] \\
+L1 / L2 weights $\alpha_1$, $\beta_2$ & 0.10, 0.3 & not given in [1]; tuned on sp01--sp05 \\
+Gate threshold, smoothing & 9\,dB, $\lambda_g = 0.99$ & ours (Section 4.3); tuned on sp01--sp05 \\
+Arithmetic & 32-bit float & the C674x has hardware single precision \\
+\bottomrule
+\end{tabularx}
+\end{center}
+All tuning used NOIZEUS sentences sp01--sp05 only; sp06--sp30 stay held out for the results.
+
+\sub{4.2 Streaming versions of the whole-file steps}
+
+\textbf{VAD threshold.} A fixed $E_{th}$ cannot work at every noise level, so it follows the current
+noise estimate:
+\begin{equation}
+E_{th,i} = \kappa\sum_f \hat N_{i-1}(f)^2, \qquad \kappa = 3 \;(= 4.77\ \text{dB}).
+\end{equation}
+
+\textbf{Noise estimate.} The average over all noise frames (P22) becomes a recursive average,
+updated only on noise frames:
+\begin{equation}
+\hat N_i(f) =
+\begin{cases}
+\lambda\,\hat N_{i-1}(f) + (1-\lambda)\,|X_i(f)|, & \mathrm{VAD}(i) = 0,\\
+\hat N_{i-1}(f), & \mathrm{VAD}(i) = 1.
+\end{cases}
+\end{equation}
+Its time constant is $1/(1-\lambda) = 10$ frames $= 160$\,ms. The first 6 frames are taken as noise
+and averaged with weight $1/(i+1)$.
+
+\textbf{Minimum statistics.} The minimum is taken over a sliding window made of the current
+sub-window and the 3 completed sub-windows before it, 12 frames each, so old minima expire:
+\begin{equation}
+\Nmin(f) = \min\Big(m_{\mathrm{cur}}(f),\ m_1(f),\ m_2(f),\ m_3(f)\Big), \qquad
+m(f) = \min_{j \in \text{sub-window}} \hat N_j(f).
+\end{equation}
+\[
+\text{longest window} = 4 \times 12 \times 16\ \text{ms} = 768\ \text{ms}.
+\]
+Only 4 minima are stored per bin, not 48 frames. Every 12 frames the oldest one is dropped, so the
+estimate can rise again within 0.77\,s when the noise gets louder.
+
+\textbf{Thresholds.} $\sigma_l$, $\tau_l$ and $T_l$ are computed per 256-sample frame, so $N$ in
+$\sqrt{2\ln N}$ is 256, not the length of the file.
+
+\textbf{Smoothing look-ahead.} (P30) with $W = 1$ needs frame $i+1$ before frame $i$ can be output;
+this costs one hop of delay (Section 4.4).
+
+\sub{4.3 Our extension: the SNR-gated hybrid}
+Our preliminary results (Section 6) show the DWT stage helps at 0\,dB input but hurts at 15\,dB. So we
+run it only while a running estimate of the input SNR is low, using powers the VAD already computes:
+\begin{gather}
+\bar E_i = \lambda_g\bar E_{i-1} + (1-\lambda_g)E_i, \qquad
+\bar E_{n,i} = \lambda_g\bar E_{n,i-1} + (1-\lambda_g)\sum_f \hat N_{i-1}(f)^2,\\[4pt]
+\widehat{\mathrm{SNR}}_i = 10\log_{10}\frac{\bar E_i - \bar E_{n,i}}{\bar E_{n,i}}, \qquad
+\text{DWT stage on} \iff \widehat{\mathrm{SNR}}_i < 9\ \text{dB}.
+\end{gather}
+$\lambda_g = 0.99$ gives a time constant of 100 frames $= 1.6$\,s. On the DSP the test is done without
+a logarithm or a division:
+\[
+\bar E_i - \bar E_{n,i} < 10^{0.9}\,\bar E_{n,i} = 7.94\,\bar E_{n,i}.
+\]
+On the tuning split, $\widehat{\mathrm{SNR}}$ tracks the true SNR with correlation 0.97.
+
+%-----------------------------------------------------------------------------------------------------
+\sub{4.4 Per-hop processing on the DSP}
+Every 16\,ms, when a 128-sample buffer is full:
+\begin{enumerate}[label=\textbf{\arabic*.}]
+  \item Shift the new 128 samples into the 256-sample frame; multiply by the window
+        $w[n] = \sqrt{0.5 - 0.5\cos(2\pi n/N)}$.
+  \item 256-point real FFT $\rightarrow$ 129 bins $X_i(f)$, $f = 0,\dots,128$.
+  \item $|X_i(f)|$, energy $E_i$, VAD decision, noise update, sliding minimum $\Nmin(f)$.
+  \item Subtraction in closed form: $|X_{\mathrm{final}}| = \max(|X| - \alpha\Nmin,\ \epsilon) + 2\epsilon$.
+  \item Magnitude smoothing over frames $i-1, i, i+1$, with the phase of frame $i$.
+  \item 256-point IFFT $\rightarrow$ time frame.
+  \item DWT stage (if mode is hybrid, or gated and $\widehat{\mathrm{SNR}} < 9$\,dB): Sym10 DWT to
+        2 levels; per detail band $\sigma_l$, $\tau_l$, $\hat D_l$, $T_l$; output bands
+        $\hat D_l + \soft(D_l - \hat D_l, \tau_l)$; IDWT.
+  \item Multiply by the synthesis window, overlap-add, output 128 samples.
+\end{enumerate}
+
+\begin{center}
+\begin{tikzpicture}[node distance=4mm]
+  \node[blk] (w) {Window\\+ FFT};
+  \node[blk,right=of w] (v) {VAD +\\noise};
+  \node[blk,right=of v] (s) {Subtract\\(closed form)};
+  \node[blk,right=of s] (m) {Magnitude\\smoothing};
+  \node[blk,below=10mm of m] (i) {IFFT};
+  \node[blk,left=of i] (d) {DWT stage\\(1 pair)};
+  \node[blk,left=of d] (o) {Window +\\overlap-add};
+  \node[blk,left=of o] (out) {128 out};
+  \draw[arr] (w) -- (v); \draw[arr] (v) -- (s); \draw[arr] (s) -- (m);
+  \draw[arr] (m) -- (i); \draw[arr] (i) -- (d); \draw[arr] (d) -- (o); \draw[arr] (o) -- (out);
+\end{tikzpicture}
+\end{center}
+
+\sub{4.5 Computations}
+
+\textbf{Resolution.}
+\[
+\Delta f = \frac{f_s}{N} = \frac{8000}{256} = 31.25\ \text{Hz per bin}, \qquad
+K = \frac{N}{2} + 1 = 129\ \text{bins}.
+\]
+
+\textbf{Perfect reconstruction of the window.} Analysis and synthesis both use $\sqrt{\text{Hann}}$,
+so their product is the Hann window. At 50\,\% overlap the two frames that cover a sample add to
+\[
+w^2[n] + w^2[n+M] = \Big(\tfrac12 - \tfrac12\cos\tfrac{2\pi n}{N}\Big)
++ \Big(\tfrac12 - \tfrac12\cos\big(\tfrac{2\pi n}{N} + \pi\big)\Big) = 1,
+\]
+so with no processing the output equals the input exactly.
+
+\textbf{Real-time budget.} One hop must be processed before the next one arrives:
+\[
+456\times10^{6}\ \text{cycles/s} \times 0.016\ \text{s} = 7.30\times10^{6}\ \text{cycles per hop}.
+\]
+
+\textbf{FFT cost.} A 256-point real FFT is computed as a 128-point complex FFT plus a split step:
+\[
+\frac{128}{2}\log_2 128 = 64 \times 7 = 448\ \text{butterflies}, \qquad
+\text{direct DFT: } 256^2 = 65\,536\ \text{complex MACs}.
+\]
+
+\textbf{DWT cost} (20-tap filters, two outputs per pair of inputs):
+\[
+\begin{aligned}
+\text{level 1: } & 256 \times 20 = 5120\ \text{MACs}\\
+\text{level 2: } & 128 \times 20 = 2560\ \text{MACs}\\
+\text{DWT + IDWT: } & 2\times(5120 + 2560) = 15\,360\ \text{MACs}
+\end{aligned}
+\]
+
+\textbf{Estimated cycles per hop} (pessimistic: one cycle per MAC, no VLIW parallelism; to be
+replaced by time-stamp-counter measurements on the board):
+
+\begin{center}
+\begin{tabular}{lr}
+\toprule
+Block & Est.\ cycles \\
+\midrule
+Window + 256-point real FFT & $\sim$3\,000 \\
+VAD, noise tracker, subtraction (129 bins) & $\sim$6\,000 \\
+Magnitude smoothing ($129 \times 3$) & $\sim$500 \\
+IFFT + overlap-add & $\sim$3\,500 \\
+DWT + IDWT, Sym10, 2 levels & $\sim$15\,400 \\
+Thresholds (2 medians, variances, soft thresholds) & $\sim$6\,000 \\
+\midrule
+\textbf{Simplified hybrid} & $\sim$\textbf{34\,000} \\
+Literal [1]: + iterations, + bilateral, + 2nd DWT pair & $\sim$65\,000 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\[
+\frac{34\,000}{7.30\times10^{6}} \approx 0.5\,\%, \qquad
+\frac{65\,000}{7.30\times10^{6}} \approx 0.9\,\% \text{ of real time.}
+\]
+
+\textbf{Latency.}
+\[
+\underbrace{(N - M)}_{\text{overlap-add}} + \underbrace{W M}_{\text{smoothing look-ahead}}
++ \underbrace{M}_{\text{hop buffering}}
+= 128 + 128 + 128 = 384\ \text{samples} = 48\ \text{ms},
+\]
+plus a few samples in the codec. With $W = 0$ it drops to 32\,ms.
+
+\textbf{Memory} (enhancer state, 32-bit floats):
+\[
+\underbrace{256}_{\text{input frame}} + \underbrace{129 + 129 + 3\times129}_{\text{noise, minima}}
++ \underbrace{9 \times 129}_{\text{3 frames: Re, Im, }|X|} + \underbrace{256}_{\text{OLA}}
+= 2318\ \text{floats},
+\]
+\[
+2318 \times 4\ \text{bytes} = 9272\ \text{bytes} \approx 9.1\ \text{KB},
+\]
+plus the ping-pong buffers, FFT twiddles and 40 wavelet taps: under 16\,KB of the 256\,KB L2 RAM.
+
+%=====================================================================================================
+\sect{5. Stepwise plan}
+
+Team roles: \textbf{A} platform and board, \textbf{B} algorithm in C, \textbf{C} evaluation and report.
+
+\begin{enumerate}[label=\textbf{Step \arabic*:},leftmargin=4.5em,itemsep=8pt]
+  \item \textbf{Paper study + reference model} (week 1, 7--10 Oct; all). Read the paper fully;
+        implement every equation in Python, first literally, then as the causal frame-by-frame
+        version. \emph{Check:} the five findings hold numerically.
+  \item \textbf{C implementation} (week 1, 8--14 Oct; B). Port the streaming version to plain C:
+        FFT, VAD, noise tracker, subtraction, smoothing, DWT, overlap-add.
+        \emph{Check:} C output equals Python within $10^{-4}$ on every NOIZEUS file.
+  \item \textbf{Board bring-up} (weeks 1--2; A). CCS project for the C6748; LINE IN $\rightarrow$
+        LINE OUT pass-through through the AIC3106 codec. \emph{Check:} clean pass-through by ear and
+        on a scope.
+  \item \textbf{Offline run on the board} (week 2, 15--21 Oct; A, B). Process stored NOIZEUS
+        sentences from DDR memory; time each block with the time-stamp counter.
+        \emph{Check:} board output equals the PC result; per-block cycle table, simplified and literal.
+  \item \textbf{Live real-time mode} (week 3, 22--28 Oct; A). McASP interrupt with ping-pong buffers;
+        switch live between bypass, SS only, hybrid and gated.
+        \emph{Check:} no dropped hops; latency measured with a click through the codec.
+  \item \textbf{Evaluation} (week 3; C). Score board outputs on NOIZEUS (babble, car, street at 0, 5,
+        10, 15\,dB) with SNR, SDR, PESQ and STOI; paired significance tests.
+  \item \textbf{Report + demo} (week 4, 29 Oct--4 Nov; all). Write up results. Demo: a phone plays
+        noisy speech into LINE IN; listeners switch modes on headphones.
+\end{enumerate}
+
+%=====================================================================================================
+\sect{6. Expected results}
+
+\sub{6.1 Metrics}
+Each metric compares the enhanced output $\hat s$ with the clean speech $s$.
+
+\textbf{Segmental SNR} (how much noise power is removed). Over frames $m$ of 256 samples with 50\,\%
+overlap, each frame clamped to $[-10, 35]$\,dB:
+\begin{equation}
+\mathrm{segSNR} = \frac{1}{F}\sum_{m=1}^{F}
+\mathrm{clamp}\!\left(10\log_{10}\frac{\sum_n s_m^2(n)}{\sum_n\big(s_m(n) - \hat s_m(n)\big)^2},\ -10,\ 35\right)\ \text{dB}.
+\end{equation}
+
+\textbf{SDR} (noise removed without distorting speech; scale-invariant form, so a change of output
+gain is not counted as distortion):
+\begin{equation}
+a = \frac{\langle \hat s, s\rangle}{\|s\|^2}, \qquad
+\mathrm{SDR} = 10\log_{10}\frac{\|a\,s\|^2}{\|\hat s - a\,s\|^2}\ \text{dB}.
+\end{equation}
+
+\textbf{PESQ} (perceived quality, ITU-T P.862 [7], about 1.0 to 4.5). The two signals are level- and
+time-aligned, mapped to a loudness representation on the Bark scale, and their difference
+(disturbance) is mapped to a predicted mean opinion score. We use the ITU reference C code,
+narrow-band mode.
+
+\textbf{STOI} (intelligibility [8], 0 to 1). Both signals are resampled to 10\,kHz and split into
+15 one-third-octave bands and 384\,ms segments; the clipped, normalised envelope of $\hat s$ is correlated with that of $s$:
+\begin{equation}
+\mathrm{STOI} = \frac{1}{JQ}\sum_{j=1}^{J}\sum_{q=1}^{Q}
+\frac{(\mathbf x_{j,q} - \mu_{\mathbf x_{j,q}})^{T}(\bar{\mathbf y}_{j,q} - \mu_{\bar{\mathbf y}_{j,q}})}
+     {\|\mathbf x_{j,q} - \mu_{\mathbf x_{j,q}}\|\,\|\bar{\mathbf y}_{j,q} - \mu_{\bar{\mathbf y}_{j,q}}\|},
+\end{equation}
+\where $j$ is the band, $q$ the segment, $\mathbf x$ the clean envelope and $\bar{\mathbf y}$ the
+enhanced envelope after normalisation and clipping.
+
+\textbf{Significance.} Each method is compared with SS alone on the same files with the paired
+Wilcoxon signed-rank test; a difference counts only if $p < 0.05$.
+
+\sub{6.2 Data and protocol}
+NOIZEUS [6]: 30 sentences $\times$ 3 noises (babble, car, street) $\times$ 4 SNRs (0, 5, 10, 15\,dB)
+$= 360$ files, 8\,kHz. Sentences sp01--sp05 (60 files) are used only for tuning; sp06--sp30
+($25 \times 3 \times 4 = 300$ files) are held out, giving 300 files per method and 75 files per
+(method, SNR) cell.
+
+%-----------------------------------------------------------------------------------------------------
+\sub{6.3 Preliminary results from our reference model}
+Held-out NOIZEUS sp06--sp30, 300 files per row, averaged over all noises and SNRs.
+
+\begin{center}
+\begin{tabular}{lcccc}
+\toprule
+Method & segSNR (dB) & SDR (dB) & PESQ & STOI \\
+\midrule
+Noisy input                       & 0.28 & 6.96  & 1.77 & 0.801 \\
+Classical SS [2,3]                & 2.93 & 10.30 & 2.08 & 0.812 \\
+Wavelet shrinkage [5]             & $-0.39$ & 4.96 & 1.79 & 0.757 \\
+Improved SS [1]                   & 1.41 & 8.35  & 2.10 & 0.809 \\
+DWT stage [1] alone               & $-0.33$ & 4.52 & 1.76 & 0.799 \\
+Hybrid SS--DWT [1]                & 0.86 & 5.93  & 2.07 & 0.808 \\
+SNR-gated hybrid (ours)           & 1.33 & 7.82  & 2.10 & 0.810 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Hybrid and gated hybrid against improved SS alone, per input SNR (paired, 75 files per cell):
+
+\begin{center}
+\begin{tabular}{lccc}
+\toprule
+Variant & Input SNR & $\Delta$PESQ ($p$) & $\Delta$STOI ($p$) \\
+\midrule
+Hybrid SS--DWT & 0\,dB  & $-0.006$ (0.9)  & $+0.006$ ($7\times10^{-6}$) \\
+Hybrid SS--DWT & 15\,dB & $-0.055$ (0.07) & $-0.008$ ($6\times10^{-12}$) \\
+Gated hybrid   & 0\,dB  & $-0.003$ (0.6)  & $+0.006$ ($9\times10^{-6}$) \\
+Gated hybrid   & 15\,dB & $-0.003$ (0.02) & $-0.000$ (0.003) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\sub{6.4 What we expect to show}
+\begin{enumerate}
+  \item Improved SS raises PESQ from 1.77 to 2.10 ($+0.33$, $p = 8\times10^{-51}$); this is where
+        most of the quality gain comes from.
+  \item The wavelet stage adds no PESQ but a small, significant intelligibility gain at 0\,dB
+        ($+0.006$ STOI), and costs quality at 15\,dB, where its thresholds start to remove speech.
+        Whether the DWT stage is worth its extra cost is a key result, and we will report it as
+        measured.
+  \item The gated hybrid keeps the 0\,dB gain, stays within 0.005 PESQ of SS elsewhere, and skips
+        the DWT cycles on clean input.
+  \item The enhancer runs in real time on the 456\,MHz C6748 using well under 1\,\% of the
+        16\,ms budget, with 48\,ms latency. The measured board cycle table (simplified against
+        literal, per block) replaces the estimates of Section~4.5.
+  \item Our numbers will be lower than the paper's (PESQ 3.84), because we use causal, frame-local
+        thresholds on 300 files of real non-stationary noise instead of whole-file processing of one
+        recording.
+\end{enumerate}
+
+%=====================================================================================================
+\sect{References}
+\begin{enumerate}[label={[\arabic*]},leftmargin=2.2em,itemsep=4pt]
+  \item Y.\ Iqbal, T.\ Zhang, T.\ S.\ Gunawan \emph{et al.}, ``A hybrid speech enhancement technique
+        based on discrete wavelet transform and spectral subtraction,'' \emph{IEEE Access}, vol.~13,
+        pp.~39765--39781, 2025.
+  \item S.\ F.\ Boll, ``Suppression of acoustic noise in speech using spectral subtraction,''
+        \emph{IEEE Trans.\ ASSP}, vol.~27, no.~2, pp.~113--120, 1979.
+  \item M.\ Berouti, R.\ Schwartz and J.\ Makhoul, ``Enhancement of speech corrupted by acoustic
+        noise,'' \emph{Proc.\ IEEE ICASSP}, vol.~4, pp.~208--211, 1979.
+  \item R.\ Martin, ``Noise power spectral density estimation based on optimal smoothing and minimum
+        statistics,'' \emph{IEEE Trans.\ Speech Audio Process.}, vol.~9, no.~5, pp.~504--512, 2001.
+  \item D.\ L.\ Donoho, ``De-noising by soft-thresholding,'' \emph{IEEE Trans.\ Inf.\ Theory},
+        vol.~41, no.~3, pp.~613--627, 1995.
+  \item Y.\ Hu and P.\ C.\ Loizou, ``Subjective comparison and evaluation of speech enhancement
+        algorithms,'' \emph{Speech Communication}, vol.~49, no.~7--8, pp.~588--601, 2007.
+  \item A.\ W.\ Rix, J.\ G.\ Beerends, M.\ P.\ Hollier and A.\ P.\ Hekstra, ``Perceptual evaluation of
+        speech quality (PESQ),'' \emph{Proc.\ IEEE ICASSP}, vol.~2, pp.~749--752, 2001.
+  \item C.\ H.\ Taal, R.\ C.\ Hendriks, R.\ Heusdens and J.\ Jensen, ``An algorithm for
+        intelligibility prediction of time--frequency weighted noisy speech,'' \emph{IEEE Trans.\
+        Audio, Speech, Lang.\ Process.}, vol.~19, no.~7, pp.~2125--2136, 2011.
+\end{enumerate}
+
+\end{document}

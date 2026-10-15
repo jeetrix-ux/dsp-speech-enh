@@ -1,0 +1,134 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=1.6cm]{geometry}
+\usepackage{amsmath,booktabs,enumitem}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\linespread{1.15}
+\setlist{itemsep=3pt,topsep=3pt,parsep=0pt,leftmargin=*}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\setlength{\abovedisplayskip}{8pt}
+\setlength{\belowdisplayskip}{8pt}
+\pagestyle{empty}
+
+\newcommand{\sect}[1]{\vspace{12pt}{\large\bfseries #1}\par\vspace{4pt}}
+
+\begin{document}
+
+\begin{center}
+{\Large\bfseries Real-Time Hybrid Spectral Subtraction--DWT\\[2pt] Speech Enhancement on the TMS320C6748 DSP}\\[6pt]
+EC1311 DSP Lab Mini-Project\\[2pt]
+\renewcommand{\arraystretch}{1}\setlength{\tabcolsep}{14pt}%
+\begin{tabular}{lccc}
+\textbf{Team:} & Jeet Milishia & Manav Prajapati & Vamsi Krishna \\
+ & 24ECB0B25 & 24ECB0B34 & 24ECB0B62
+\end{tabular}
+\end{center}
+
+\sect{1. Project description}
+Background noise (babble, car, street) degrades both the quality and the intelligibility of speech in
+phones, hearing aids and voice interfaces. We will build a single-channel speech enhancer that runs in
+real time on the TMS320C6748 LCDK: noisy speech enters through LINE IN, is cleaned frame by frame,
+and leaves through LINE OUT. The algorithm is the hybrid spectral subtraction (SS) + discrete wavelet
+transform (DWT) method of Iqbal \emph{et al.}\ [1]. The paper only gives an offline MATLAB version
+that processes whole recordings and runs about $3\times$ slower than real time, so our work is to
+turn it into a causal, frame-based algorithm, implement it in C, and measure its quality and cost on
+the board. It reuses lab experiments 2 (overlap-add), 3--4 (FFT/IFFT) and 5 (FIR filter banks).
+
+\sect{2. Understanding of the paper}
+\textbf{Reference [1]:} Y.\ Iqbal \emph{et al.}, ``A Hybrid Speech Enhancement Technique Based on
+Discrete Wavelet Transform and Spectral Subtraction,'' \emph{IEEE Access}, vol.~13,
+pp.~39765--39781, 2025.
+
+\textbf{Idea.} Each classical method fails in its own way. SS removes steady noise cheaply but leaves
+\emph{musical noise} (isolated tonal blips). Wavelet thresholding handles transients but a fixed
+threshold also removes quiet speech. The hybrid runs SS first to lower the noise floor, then a DWT
+stage to clean up the residual and the musical noise SS leaves behind.
+
+\textbf{Stage 1 -- Improved SS.} Take the STFT of each frame and split it into magnitude and phase.
+A voice activity detector (frame energy vs.\ a threshold) marks noise-only frames, which update a
+noise estimate $\hat N(f)$, refined by minimum statistics. Over-subtraction with a spectral floor:
+\[
+|\hat X(f)| = \max\big(|X(f)| - \alpha\,\hat N_{\min}(f),\ \epsilon\big)
+\]
+The noisy phase is reused, spectra are smoothed over neighbouring frames to suppress musical noise,
+and the signal is rebuilt by IFFT and overlap-add.
+
+\textbf{Stage 2 -- DWT with adaptive thresholds.} The SS output is decomposed with a Sym10 wavelet to
+$L=2$ levels. Each detail band gets the universal threshold
+$\tau = \sigma\sqrt{2\ln N}$, with $\sigma = \mathrm{median}|D|/0.6745$, and is soft-thresholded:
+$\hat D = \mathrm{sign}(D)\max(|D|-\tau,0)$. The approximation band is smoothed with a bilateral
+filter, the inverse DWT gives the output, and a residual-refinement pass adds back speech detail.
+
+\textbf{Reported results.} SDR 34.15\,dB, STOI 0.98, PESQ 3.84 on a 7\,s test recording; PESQ 2.91
+on TIMIT + babble at $-5$\,dB.
+
+\textbf{Gap.} No embedded implementation, no cycle counts, no latency, although the paper claims the
+method suits real-time use and lists hearing aids as future work.
+
+\textbf{What our close reading found.} Implementing every equation literally showed that
+(i) the iterative noise refinement reduces to a constant offset (closed form),
+(ii) the ``phase-aware'' wavelet threshold is ordinary soft thresholding, since DWT coefficients are
+real, and
+(iii) the residual step cancels the bilateral filter exactly, so one DWT/IDWT pair is enough.
+These are exact simplifications (verified to $\sim10^{-16}$) that remove about half the computation.
+We also replace the paper's never-rising minimum and complex-spectrum smoothing with streaming-safe
+versions (sliding-window minimum, magnitude smoothing).
+
+\sect{3. Stepwise plan}
+\textbf{System:} 8\,kHz sampling, 256-sample frames (32\,ms), 128-sample hop (16\,ms), sqrt-Hann
+window. Per frame: FFT $\rightarrow$ VAD + noise estimate $\rightarrow$ subtraction $\rightarrow$
+smoothing $\rightarrow$ IFFT $\rightarrow$ Sym10 DWT $\rightarrow$ soft threshold $\rightarrow$ IDWT
+$\rightarrow$ overlap-add.
+\begin{enumerate}[label=\textbf{Step \arabic*:},leftmargin=4.2em]
+  \item \textbf{Paper study + reference model (week 1).} Read the paper fully; implement it in
+        Python, first literally, then as a causal frame-by-frame version.
+  \item \textbf{C implementation (week 1).} Port the streaming version to plain C (FFT, SS, DWT,
+        overlap-add) and check it matches the Python output within $10^{-4}$.
+  \item \textbf{Board bring-up (weeks 1--2).} CCS project for the C6748; LINE IN $\rightarrow$
+        LINE OUT pass-through through the AIC3106 codec.
+  \item \textbf{Offline run on the board (week 2).} Process stored NOIZEUS sentences from DDR
+        memory; confirm the output equals the PC result; measure cycles per block with the
+        time-stamp counter.
+  \item \textbf{Live real-time mode (week 3).} McASP interrupt with ping-pong buffers; switch live
+        between bypass, SS only and hybrid.
+  \item \textbf{Evaluation (week 3).} Score board outputs on NOIZEUS (babble, car, street at 0, 5,
+        10, 15\,dB) against the clean speech using SNR, SDR, PESQ and STOI.
+  \item \textbf{Report + demo (week 4).} Write up results; demo: phone plays noisy speech into the
+        board, headphones on LINE OUT.
+\end{enumerate}
+
+\sect{4. Expected results}
+Quality is checked with four metrics, each comparing the enhanced output with the clean speech:
+\begin{itemize}
+  \item \textbf{SNR} (segmental, dB): how much noise power is removed.
+  \item \textbf{SDR} (dB): signal-to-distortion ratio, i.e.\ noise removed without distorting speech.
+  \item \textbf{PESQ} (1 to 4.5): perceived speech quality, ITU-T P.862.
+  \item \textbf{STOI} (0 to 1): speech intelligibility.
+\end{itemize}
+Preliminary numbers from our reference model, held-out NOIZEUS sentences (300 files per row):
+
+\begin{center}
+\begin{tabular}{lcccc}
+\toprule
+Method & SNR (dB) & SDR (dB) & PESQ & STOI \\
+\midrule
+Noisy input            & 0.28 & 6.96 & 1.77 & 0.801 \\
+Improved SS only       & 1.41 & 8.35 & 2.10 & 0.809 \\
+Hybrid SS--DWT         & 0.86 & 5.93 & 2.07 & 0.808 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+What we expect to show:
+\begin{enumerate}
+  \item Improved SS raises all four metrics over the noisy input; PESQ rises by about $+0.3$.
+  \item The wavelet stage helps intelligibility at low SNR (best STOI at 0\,dB input) but removes
+        some speech, which lowers SDR. Whether the DWT stage is worth its extra cost is a key result.
+  \item The enhancer runs in real time on the 456\,MHz C6748, using well under 1\,\% of the
+        16\,ms frame budget, with about 48\,ms algorithmic latency.
+  \item Our numbers will be lower than the paper's (PESQ 3.84), because we use causal, frame-local
+        thresholds on real non-stationary noise instead of whole-file processing of one recording.
+\end{enumerate}
+
+\end{document}
