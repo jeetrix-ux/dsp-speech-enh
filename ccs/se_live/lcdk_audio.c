@@ -6,6 +6,12 @@
  * aic31.c; BSD-3-Clause, Copyright (C) 2010-2012 Texas Instruments Incorporated), re-expressed
  * as direct register writes, with the codec rate changed to 8 kHz and the EDMA replaced by a
  * CPU interrupt. The AIC3106 is the clock master (BCLK, WCLK); McASP0 is a slave.
+ *
+ * Data format follows the Chassaing/Reay L138_LCDK_aic3106_init.c that is known to work on the
+ * LCDK: codec in DSP mode with 16-bit words, seen by McASP as ONE 32-bit slot per frame
+ * (left sample in bits 31:16, right in 15:0), bit-wide frame sync, no data delay. The first
+ * version used 2-slot I2S framing: the codec powered up and clocked correctly but nothing reached
+ * LINE OUT and the input never carried signal (RSTAT showed RSYNCERR). Fixed on the board 15 Oct.
  */
 #include <c6x.h>
 #include "lcdk_audio.h"
@@ -38,12 +44,15 @@
 #define ICCLKH 0x10
 #define ICCNT 0x14
 #define ICSAR 0x1C
+#define ICDRR 0x18
 #define ICDXR 0x20
 #define ICMDR 0x24
 #define ICPSC 0x30
 #define ICSTR_BB          0x1000u
 #define ICSTR_SCD         0x0020u
 #define ICSTR_ICXRDY      0x0010u
+#define ICSTR_ICRRDY      0x0008u
+#define ICSTR_ARDY        0x0004u
 #define ICSTR_NACK        0x0002u
 #define ICMDR_FREE        0x4000u
 #define ICMDR_STT         0x2000u
@@ -91,7 +100,7 @@
 #define GBL_RSRCLR 0x0004u
 #define GBL_RHCLKRST 0x0002u
 #define RSTAT_ROVRN       0x0001u
-#define RINTCTL_RDATA     0x0020u
+#define XINTCTL_XDATA     0x0020u
 
 /* DSP interrupt controller */
 #define INTMUX1           (INTC + 0x104)       /* INTSEL4..7 */
@@ -101,12 +110,15 @@
 volatile int   la_ready = -1;          /* index of the hop buffer just filled, -1 = none   */
 volatile long  la_hops;                /* hops captured since start                         */
 volatile long  la_overruns;            /* McASP receive overruns                            */
-volatile int   la_raw;                 /* 1 = copy input straight to output, skip the hop   */
+volatile long  la_frames;              /* McASP interrupts (frames) since start             */
+volatile long  la_restarts;            /* McASP restarts by the stall watchdog in la_poll() */
+volatile int   la_raw;                 /* 1 = copy input straight to output, skip the hop,
+                                          2 = 500 Hz test tone at -12 dBFS (output-path check) */
+volatile int   la_input = LA_INPUT_MIC;  /* read by la_init(): LA_INPUT_LINE or LA_INPUT_MIC  */
 
 float la_in[2][LA_HOP];
 float la_out[2][LA_HOP];
-static int  cur, idx, phase;
-static short last_in;
+static int  cur, idx;
 
 static void delay(volatile int n) { while (n-- > 0) ; }
 
@@ -174,70 +186,141 @@ static int codec_write(unsigned char reg, unsigned char val)
     return 0;
 }
 
-/* AIC31Reset + AIC31DataConfig(I2S, 16-bit) + AIC31SampleRateConfig(BOTH, 8000)
-   + AIC31ADCInit + AIC31DACInit from StarterWare aic31.c, in the same order. */
+/* L138_init_aic3106_registers(FS_8000_HZ, gain, 0 dB, input) of Chassaing/Reay, in order. */
 static int codec_init(void)
 {
-    static const unsigned char seq[][2] = {
-        {0, 0x00}, {1, 0x80},                       /* page 0, soft reset                */
-        {9, 0x00}, {10, 0x00},                      /* I2S, 16-bit slots, no offset      */
-        {2, 0xAA},                                  /* ADC and DAC fs = fsref / 6 = 8 kHz */
-        {3, 0x84},                                  /* PLL on, P = 4                     */
-        {102, 0x08},                                /* PLL_CLKIN = MCLK                  */
-        {101, 0x00},                                /* CODEC_CLKIN = PLLDIV_OUT (bit 0)  */
-        {98, 0x20},                                 /* GPIO1 = divided PLL IN            */
-        {4, 16 << 2},                               /* J = 16                            */
-        {5, 0x00}, {6, 0x00},                       /* D = 0                             */
-        {11, 0x01},                                 /* R = 1                             */
-        {8, 0xD0},                                  /* codec masters BCLK and WCLK       */
-        {7, 0x0A},                                  /* fsref 48 kHz, left/right DAC paths */
-        {15, 0x00}, {16, 0x00},                     /* ADC PGA 0 dB, unmuted             */
-        {17, 0x00}, {18, 0x00},                     /* MIC3L/R to ADC PGA                */
-        {25, 0x80},                                 /* MICBIAS 2.5 V                     */
-        {19, 0x04}, {22, 0x04},                     /* LINE1L/R to ADC, powered          */
-        {37, 0xE0},                                 /* power up both DACs                */
-        {41, 0x02}, {42, 0x6C},                     /* DAC L1/R1 paths                   */
-        {47, 0x80}, {51, 0x09},                     /* DAC_L1 -> HPLOUT                  */
-        {64, 0x80}, {65, 0x09},                     /* DAC_R1 -> HPROUT                  */
-        {82, 0x80}, {86, 0x09},                     /* DAC_L1 -> LEFT_LOP (LINE OUT)     */
-        {92, 0x80}, {93, 0x09},                     /* DAC_R1 -> RIGHT_LOP               */
-        {43, 0x00}, {44, 0x00},                     /* unmute DACs                       */
+    static const unsigned char head[][2] = {
+        {0, 0x00}, {1, 0x80},                       /* page 0, soft reset                     */
+        {2, 0xAA}, {7, 0x0A},                       /* fs = fsref / 6 = 8 kHz; L, R DAC paths */
+        {3, 0x22},                                  /* PLL off, Q = 4: fsref = MCLK/512 = 48k */
+        {4, 0x20}, {5, 0x6E}, {6, 0x23},
+        {8, 0xC0},                                  /* codec masters BCLK and WCLK            */
+        {9, 0x40},                                  /* DSP mode, 16-bit words                 */
+        {12, 0x00}, {10, 0x00},                     /* no data offset                         */
     };
-    unsigned int i;
-    for (i = 0; i < sizeof seq / sizeof seq[0]; i++) {
-        if (codec_write(seq[i][0], seq[i][1]) != 0) return -(int)(i + 1);
+    static const unsigned char line_in[][2] = {
+        {15, 0x00}, {16, 0x00},                     /* ADC PGA 0 dB                           */
+        {19, 0x04}, {22, 0x04},                     /* LINE1L/R -> ADC, ADCs powered          */
+    };
+    static const unsigned char mic_in[][2] = {
+        {15, 0x28}, {16, 0x28},                     /* ADC PGA +20 dB for an electret mic     */
+        {19, 0x7C}, {22, 0x7C},                     /* ADCs powered, LINE1 not connected      */
+        {17, 0x0F}, {18, 0xF0},                     /* MIC3L -> left ADC, MIC3R -> right ADC  */
+        {25, 0x40},                                 /* MICBIAS 2.0 V                          */
+    };
+    static const unsigned char tail[][2] = {
+        {37, 0xE0},                                 /* both DACs on, HPLCOM single-ended      */
+        {43, 0x00}, {44, 0x00},                     /* DAC volume 0 dB, unmuted               */
+        {82, 0x80}, {86, 0x09},                     /* DAC_L1 -> LEFT_LOP (LINE OUT), on      */
+        {92, 0x80}, {93, 0x09},                     /* DAC_R1 -> RIGHT_LOP, on                */
+        {101, 0x01}, {102, 0x00},                   /* CODEC_CLKIN = CLKDIV_OUT               */
+    };
+    const unsigned char (*in)[2] = la_input == LA_INPUT_LINE ? line_in : mic_in;
+    unsigned int nin = la_input == LA_INPUT_LINE ? sizeof line_in / 2 : sizeof mic_in / 2;
+    unsigned int i, n = 0;
+    for (i = 0; i < sizeof head / 2; i++, n++) {
+        if (codec_write(head[i][0], head[i][1]) != 0) return -(int)(n + 1);
         if (i == 1) delay(100000);                  /* let the reset settle */
     }
+    for (i = 0; i < nin; i++, n++)
+        if (codec_write(in[i][0], in[i][1]) != 0) return -(int)(n + 1);
+    for (i = 0; i < sizeof tail / 2; i++, n++)
+        if (codec_write(tail[i][0], tail[i][1]) != 0) return -(int)(n + 1);
     return 0;
+}
+
+/* read one AIC3106 register (write the address, repeated START, read one byte); value or -1 */
+static int codec_read(unsigned char reg)
+{
+    long t;
+    int v;
+    for (t = 0; (REG(I2C0 + ICMDR) & ICMDR_STP) || (REG(I2C0 + ICSTR) & ICSTR_BB); )
+        if (++t > 1000000) return i2c_fail(5);
+    REG(I2C0 + ICSTR) = ICSTR_SCD | ICSTR_NACK | ICSTR_ARDY;
+    REG(I2C0 + ICSAR) = AIC3106_ADDR;
+    REG(I2C0 + ICCNT) = 1;
+    REG(I2C0 + ICDXR) = reg;
+    REG(I2C0 + ICMDR) = ICMDR_IRS | ICMDR_MST | ICMDR_TRX | ICMDR_STT | ICMDR_FREE;   /* no STOP */
+    for (t = 0; !(REG(I2C0 + ICSTR) & ICSTR_ARDY); )
+        if ((REG(I2C0 + ICSTR) & ICSTR_NACK) || ++t > 1000000) return i2c_fail(6);
+    REG(I2C0 + ICCNT) = 1;
+    REG(I2C0 + ICMDR) = ICMDR_IRS | ICMDR_MST | ICMDR_STT | ICMDR_STP | ICMDR_FREE;  /* receive */
+    for (t = 0; !(REG(I2C0 + ICSTR) & ICSTR_ICRRDY); )
+        if ((REG(I2C0 + ICSTR) & ICSTR_NACK) || ++t > 1000000) return i2c_fail(7);
+    v = (int)(REG(I2C0 + ICDRR) & 0xFFu);
+    for (t = 0; !(REG(I2C0 + ICSTR) & ICSTR_SCD); )
+        if (++t > 1000000) return i2c_fail(8);
+    REG(I2C0 + ICSTR) = ICSTR_SCD;
+    return v;
+}
+
+volatile unsigned int la_codec_req;
+volatile int          la_codec_rc;
+
+static void mcasp_init(void);
+static void mcasp_start(void);
+
+/* Stall watchdog. A transmit underrun (any CPU halt longer than one frame: a CIO printf, a
+   debugger halt) leaves this framing stuck: XBUF full, no XDATA, no more interrupts. If no frame
+   arrives for ~4.4 ms (2,000,000 cycles at 456 MHz), reinitialise McASP0 with interrupts off. */
+static void stall_check(void)
+{
+    static long last_frames = -1;
+    static unsigned int last_t;
+    unsigned int now = TSCL;
+    if (la_frames != last_frames) {
+        last_frames = la_frames;
+        last_t = now;
+    } else if (now - last_t > 2000000u) {
+        unsigned int gie = CSR & 1u;
+        CSR &= ~1u;
+        mcasp_init();
+        mcasp_start();
+        ICR = 1u << 4;
+        CSR |= gie;
+        la_restarts++;
+        last_t = TSCL;
+    }
+}
+
+void la_poll(void)
+{
+    unsigned int r = la_codec_req;
+    stall_check();
+    if (r & 0x20000u) {
+        la_codec_rc = codec_read((unsigned char)(r >> 8));
+        la_codec_req = 0;
+    } else if (r & 0x10000u) {
+        la_codec_rc = codec_write((unsigned char)(r >> 8), (unsigned char)r);
+        la_codec_req = 0;
+    }
 }
 
 static void mcasp_init(void)
 {
-    REG(MCASP0 + RGBLCTL) = 0;
-    REG(MCASP0 + XGBLCTL) = 0;
-    REG(MCASP0 + RMASK) = 0xFFFF;
-    REG(MCASP0 + XMASK) = 0xFFFF;
-    /* MSB first, 1-bit delay, 16-bit slot, CPU (config-port) access; TX rotate 16 */
-    REG(MCASP0 + RFMT) = 0x00018078u;
-    REG(MCASP0 + XFMT) = 0x0001807Cu;
-    /* 2-slot TDM (I2S), word-wide frame sync, external; RX on falling, TX on rising edge */
-    REG(MCASP0 + AFSRCTL) = 0x111;
-    REG(MCASP0 + AFSXCTL) = 0x110;
-    /* external bit clocks: RX samples on rising edge, TX shifts on falling edge; synchronous */
-    REG(MCASP0 + ACLKRCTL) = 0x80;
-    REG(MCASP0 + AHCLKRCTL) = 0x0;
-    REG(MCASP0 + ACLKXCTL) = 0x80;
-    REG(MCASP0 + AHCLKXCTL) = 0x0;
-    REG(MCASP0 + RCLKCHK) = 0x00FF0005u;
-    REG(MCASP0 + XCLKCHK) = 0x00FF0005u;
-    REG(MCASP0 + RTDM) = 0x3;
-    REG(MCASP0 + XTDM) = 0x3;
-    REG(MCASP0 + SRCTL(SER_RX)) = 0x2;            /* receiver    */
-    REG(MCASP0 + SRCTL(SER_TX)) = 0x1;            /* transmitter */
+    REG(MCASP0 + GBLCTL) = 0;
+    REG(MCASP0 + RMASK) = 0xFFFFFFFFu;
+    REG(MCASP0 + XMASK) = 0xFFFFFFFFu;
+    /* MSB first, 0-bit delay, one 32-bit slot, config-bus access, no rotation */
+    REG(MCASP0 + RFMT) = 0x000080F8u;
+    REG(MCASP0 + XFMT) = 0x000080F8u;
+    /* external bit-wide frame sync and bit clocks, default edges, synchronous */
+    REG(MCASP0 + AFSRCTL) = 0;
+    REG(MCASP0 + AFSXCTL) = 0;
+    REG(MCASP0 + ACLKRCTL) = 0;
+    REG(MCASP0 + ACLKXCTL) = 0;
+    REG(MCASP0 + AHCLKRCTL) = 0;
+    REG(MCASP0 + AHCLKXCTL) = 0;
+    REG(MCASP0 + RCLKCHK) = 0;
+    REG(MCASP0 + XCLKCHK) = 0;
+    REG(MCASP0 + RTDM) = 0x1;                      /* slot 0 only */
+    REG(MCASP0 + XTDM) = 0x1;
+    REG(MCASP0 + SRCTL(SER_RX)) = 0xE;             /* receiver    */
+    REG(MCASP0 + SRCTL(SER_TX)) = 0xD;             /* transmitter */
     REG(MCASP0 + PFUNC) = 0;                       /* all pins are McASP */
     REG(MCASP0 + PDIR) = 1u << SER_TX;             /* only AXR13 drives  */
-    REG(MCASP0 + RINTCTL) = RINTCTL_RDATA;         /* one interrupt per received slot */
-    REG(MCASP0 + XINTCTL) = 0;
+    REG(MCASP0 + RINTCTL) = 0;
+    REG(MCASP0 + XINTCTL) = XINTCTL_XDATA;         /* one interrupt per frame, on transmit */
 }
 
 static void mcasp_start(void)
@@ -255,37 +338,40 @@ static void mcasp_start(void)
     REG(MCASP0 + GBLCTL) |= GBL_XFRST;     while (!(REG(MCASP0 + GBLCTL) & GBL_XFRST)) ;
 }
 
-/* One interrupt per I2S slot (left, right): 16 kHz. The left slot is the mono input; both
-   slots carry the same output sample. If the slot phase starts on the right channel instead,
-   the input is simply the right channel, which is identical for a mono source. */
+/* One interrupt per frame (8 kHz). RBUF holds left << 16 | right; the left channel is the input.
+   Both output channels carry the same sample. */
 interrupt void mcasp_isr(void)
 {
     unsigned int st = REG(MCASP0 + RSTAT);
-    short s = (short)(REG(MCASP0 + RBUF(SER_RX)) & 0xFFFFu);
+    short s = (short)(REG(MCASP0 + RBUF(SER_RX)) >> 16);
     float y;
     int out;
 
     if (st & RSTAT_ROVRN) { la_overruns++; REG(MCASP0 + RSTAT) = RSTAT_ROVRN; }
-    if (phase == 0) {
-        last_in = s;
-        la_in[cur][idx] = (float)s * (1.0f / 32768.0f);
-    }
-    if (la_raw) {
-        out = last_in;
+    la_frames++;
+    la_in[cur][idx] = (float)s * (1.0f / 32768.0f);
+    if (la_raw == 2) {
+        static const short tone[16] = {      /* 8192 sin(2 pi k / 16): 500 Hz at 8 kHz */
+            0, 3135, 5793, 7568, 8192, 7568, 5793, 3135,
+            0, -3135, -5793, -7568, -8192, -7568, -5793, -3135 };
+        static int k;
+        out = tone[k];
+        k = (k + 1) & 15;
+    } else if (la_raw) {
+        out = s;
     } else {
         y = la_out[cur][idx];
         if (y > 0.99997f) y = 0.99997f;
         if (y < -1.0f) y = -1.0f;
         out = (int)(y * 32768.0f);
     }
-    REG(MCASP0 + XBUF(SER_TX)) = (unsigned int)out & 0xFFFFu;
-    if (phase == 1 && ++idx == LA_HOP) {
+    REG(MCASP0 + XBUF(SER_TX)) = ((unsigned int)out << 16) | ((unsigned int)out & 0xFFFFu);
+    if (++idx == LA_HOP) {
         la_ready = cur;
         la_hops++;
         cur ^= 1;
         idx = 0;
     }
-    phase ^= 1;
 }
 
 int la_init(void)

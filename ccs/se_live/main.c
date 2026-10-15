@@ -39,17 +39,20 @@ int main(void)
     mode = g_mode;
     se_init(&st, (se_mode)mode, &p);
 
+    /* No printf once audio runs: CIO halts the CPU, which underruns the McASP transmitter. */
+    printf("se_live: starting audio; watch g_* and la_* in the Expressions window.\n");
     g_init_rc = la_init();
-    printf("se_live: la_init() = %d (0 = codec and McASP up). Audio running; watch g_* in "
-           "the Expressions window.\n", g_init_rc);
-    if (g_init_rc != 0) return 1;
+    if (g_init_rc != 0) {
+        printf("se_live: la_init() = %d (codec write %d failed)\n", g_init_rc, -g_init_rc);
+        return 1;
+    }
 
     for (;;) {
         int b;
         long hop_at_start;
         unsigned int t0, t1;
 
-        while (la_ready < 0) ;                     /* wait for a full input hop */
+        while (la_ready < 0) la_poll();            /* wait for a full input hop */
         b = la_ready;
         la_ready = -1;
         hop_at_start = la_hops;
