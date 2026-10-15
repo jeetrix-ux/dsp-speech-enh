@@ -1,4 +1,4 @@
-\begin{table}[t]\centering\caption{Initiation interval (cycles per iteration) of the inner loops as scheduled by cl6x 8.3.12 at -O3; -- = not software-pipelined; a/b = two compiled copies of the loop (standalone and inlined)}\label{tab:swp}\footnotesize\begin{tabular}{lcccc}\toprule
+\begin{table}[t]\centering\caption{Initiation interval (cycles per iteration) of the inner loops as scheduled by cl6x 8.3.12 at -O3; -- = not software-pipelined; a/b = two compiled copies of the loop (standalone and inlined). Bottom rows: hybrid cycles per hop measured on the board at each tagged step (median, k cycles; the tags predate the re-tuned DWT constants, which do not change the cost)}\label{tab:swp}\footnotesize\begin{tabular}{lcccc}\toprule
 Loop & baseline & +DWT & +FFT & +calls \\\midrule
 FFT butterfly & 50/29 & 50/29 & 5 & 5 \\
 IFFT scaling & 20/2 & 20/2 & 1 & 1 \\
@@ -7,4 +7,10 @@ Spectral magnitude & -- & -- & -- & 7 \\
 DWT analysis & -- & 20 & 20 & 20 \\
 DWT synthesis & -- & 37 & 37 & 37 \\
 Threshold / shrink & -- & -- & -- & 10 \\
+\midrule
+Window + FFT (board) & 62.0 & 62.0 & 24.2 & 11.6 \\
+Subtraction (board) & 8.8 & 8.8 & 7.6 & 7.6 \\
+Smoothing + IFFT (board) & 109.5 & 109.6 & 55.8 & 19.7 \\
+DWT stage (board) & 405.2 & 95.1 & 95.1 & 23.8 \\
+\textbf{Hybrid total (board)} & 586.4 & 276.3 & 184.2 & 64.0 \\
 \bottomrule\end{tabular}\end{table}

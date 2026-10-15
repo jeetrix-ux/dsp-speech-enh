@@ -1,0 +1,34 @@
+cpu: Texas Instruments XDS100v3 USB Debug Probe/ICEPICK_C
+cpu: Texas Instruments XDS100v3 USB Debug Probe/C674X_0
+cpu: Texas Instruments XDS100v3 USB Debug Probe/PRU_0
+cpu: Texas Instruments XDS100v3 USB Debug Probe/PRU_1
+connecting...
+connected; loading C:\Users\jeetm\AppData\Local\Temp\claude\C--Users-jeetm\64f4c0dc-7d17-4ddb-ba9b-f973555e9015\scratchpad\opt\opt2-fft.out
+loaded; running
+Hybrid SS-DWT enhancer, simplified (Findings 1-3), C6748 @ 456 MHz, N=256, hop=128
+bypass  hops= 177  first=  28227  median=  40481  max=  40482 cycles  =   88.8 us median,  0.55 % of the 16 ms budget
+        window+FFT    median   24132 cycles
+        VAD+noise+SS  median    1715 cycles
+        smooth+IFFT   median   13158 cycles
+        DWT stage     median      25 cycles
+        OLA           median    1408 cycles
+ss      hops= 177  first=  31171  median=  88918  max=  89698 cycles  =  195.0 us median,  1.22 % of the 16 ms budget
+        window+FFT    median   24132 cycles
+        VAD+noise+SS  median    7511 cycles
+        smooth+IFFT   median   55786 cycles
+        DWT stage     median      25 cycles
+        OLA           median    1420 cycles
+dwt     hops= 177  first=  26803  median= 135530  max= 140551 cycles  =  297.2 us median,  1.86 % of the 16 ms budget
+        window+FFT    median   24166 cycles
+        VAD+noise+SS  median    1715 cycles
+        smooth+IFFT   median   13158 cycles
+        DWT stage     median   95008 cycles
+        OLA           median    1439 cycles
+hybrid  hops= 177  first=  31165  median= 184187  max= 191237 cycles  =  403.9 us median,  2.52 % of the 16 ms budget
+        window+FFT    median   24167 cycles
+        VAD+noise+SS  median    7581 cycles
+        smooth+IFFT   median   55786 cycles
+        DWT stage     median   95074 cycles
+        OLA           median    1451 cycles
+done
+halted after 217.767 s, PC = 0x80bc00

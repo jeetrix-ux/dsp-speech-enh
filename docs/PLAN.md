@@ -10,7 +10,7 @@ Deadline: about 4 Nov 2026. Team of three: A platform, B algorithm in C, C evalu
 |---|---|---|---|---|
 | P0 | Proposal | 7 Oct | problem statement approved | done; approval pending |
 | P1 | C model + board bring-up | 8-14 Oct | **M1**: C = Python within 1e-4; LINE IN -> LINE OUT works | codec + LINE OUT work on the board (tone heard); **LINE IN needs an aux cable** |
-| P2 | Offline board run + cycles | 15-21 Oct | **M2**: board = PC C model; per-block cycle table | **done 15 Oct** (board = PC within 1e-7; opt3 + Literal cycles); opt0-2 tags left |
+| P2 | Offline board run + cycles | 15-21 Oct | **M2**: board = PC C model; per-block cycle table | **done 15 Oct** (board = PC within 1e-7; Literal + all four opt tags measured) |
 | P3 | Live codec + all measurements | 22-28 Oct | **M3**: results table full, code frozen | live code written, untested; gated variant done |
 | P4 | Paper + demo | 29 Oct-4 Nov | **M4**: paper submitted, demo ready | draft complete except latency and conclusion; cost table + memory from the board |
 
@@ -54,15 +54,17 @@ Follow `docs/BOARD_BRINGUP.md`.
 - [x] Framing fix: LCDK needs DSP mode, one 32-bit slot (Chassaing/Reay `L138_LCDK_aic3106_init.c`),
       not 2-slot I2S. 500 Hz tone (`la_raw = 2`) heard on LINE OUT
 - [x] No printf after audio starts (CIO halt jams the TX); stall watchdog (`la_restarts`)
-- [ ] `la_restarts` still climbs without debugger halts: log XSTAT/RSTAT at each restart, fix
+- [x] Stalls: none in a 60 s untouched soak (8 kHz exact); only after debugger halts, and recovery
+      now takes 2-4 watchdog periods instead of ~40 (INT4 forced after restart)
+- [x] Optimisation steps on the board: hybrid 586.4k -> 276.3k -> 184.2k -> 64.0k cycles (9.2x)
+- [x] Fig. 1 spectrograms (`eval/make_spectrogram.py`)
 - [ ] Headset mic on MIC (MIC3) is unusable (no signal at 2.0/2.5 V bias, hiss at AVDD): parked.
       Live input test needs phone -> LINE IN with a 3.5 mm male-male aux cable, `la_input = 0`
 
 ## Next steps, in order
 
-1. **Board:** find the stall cause (`la_restarts`), then LINE IN pass-through with an aux cable.
-2. **Board:** run `opt0-baseline`, `opt1-dwt`, `opt2-fft` for the optimisation table.
-3. **C:** spectrogram figure (`eval/` script, vector PDF); Conclusion once latency is measured.
+1. **Board + aux cable:** LINE IN pass-through (`la_input = 0`), live SS/hybrid/gated, latency.
+2. **C:** Conclusion once latency is measured; author block (names, roles, institution).
 4. **B:** latency measurement in `se_live` (click in, click out, scope or loopback recording);
    optional W = 0 / N = 128 low-latency variant; Q15 only if ahead.
 5. **All:** demo rehearsal: phone -> LINE IN, headphones, switch `g_mode` live.

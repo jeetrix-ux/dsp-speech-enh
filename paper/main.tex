@@ -141,7 +141,12 @@ Table~\ref{tab:swp} lists the software-pipelining result reported by the compile
 loops at each optimisation step. The steps are: replacing the modulo indexing of the DWT by
 periodically extended buffers in polyphase form; restrict-qualified butterfly kernels and a tabulated
 bit reversal for the FFT; and replacing square roots, divisions and \texttt{qsort} in per-bin loops
-by \texttt{RSQRSP} with two Newton steps, reciprocals and quickselect.
+by \texttt{RSQRSP} with two Newton steps, reciprocals and quickselect. Measured on the board (bottom of
+Table~\ref{tab:swp}), the three steps take the hybrid from \OptBaseCyc{} to \OptLastCyc{} cycles per
+hop, a factor of \OptSpeedup. Most of it is in the wavelet stage: the polyphase rewrite lets its loops
+software-pipeline, and quickselect replaces the sort behind each median. The restrict-qualified
+butterflies, then the removal of square roots and divisions from the per-bin loops, cut the FFT,
+IFFT and smoothing by a further factor of about five.
 
 \input{tables/swp.tex}
 
