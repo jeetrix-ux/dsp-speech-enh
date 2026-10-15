@@ -1,0 +1,139 @@
+Thu Oct 15 10:30:21 IST 2026  connecting
+Thu Oct 15 10:30:22 IST 2026  connected
+Thu Oct 15 10:30:23 IST 2026  halted + reset
+Thu Oct 15 10:30:24 IST 2026  loaded, la_raw = 1, running
+Thu Oct 15 10:30:27 IST 2026  PC=0x805800  g_init_rc=0  la_i2c_fail=0  la_input=1  la_raw=1  g_mode=3  la_hops=183  la_frames=23471  la_restarts=1  la_overruns=1  g_late=0  g_cyc_last=65804  g_cyc_max=67970  g_cyc_avg=54001
+Thu Oct 15 10:30:28 IST 2026  > set la_raw = 2
+Thu Oct 15 10:30:28 IST 2026  PC=0x805c08  g_init_rc=0  la_i2c_fail=0  la_input=1  la_raw=2  g_mode=3  la_hops=221  la_frames=28372  la_restarts=3  la_overruns=3  g_late=0  g_cyc_last=66078  g_cyc_max=67970  g_cyc_avg=57363
+Thu Oct 15 10:30:28 IST 2026  > sleep 2000
+Thu Oct 15 10:30:30 IST 2026  > stat
+Thu Oct 15 10:30:30 IST 2026  PC=0x80596c  g_init_rc=0  la_i2c_fail=0  la_input=1  la_raw=2  g_mode=3  la_hops=346  la_frames=44332  la_restarts=4  la_overruns=6  g_late=0  g_cyc_last=65190  g_cyc_max=67970  g_cyc_avg=62448
+Thu Oct 15 10:30:30 IST 2026  > eval *(unsigned int *)0x01D000C0
+Thu Oct 15 10:30:30 IST 2026  *(unsigned int *)0x01D000C0 = 0x104
+Thu Oct 15 10:30:30 IST 2026  > sleep 2000
+Thu Oct 15 10:30:32 IST 2026  > stat
+Thu Oct 15 10:30:32 IST 2026  PC=0x805978  g_init_rc=0  la_i2c_fail=0  la_input=1  la_raw=2  g_mode=3  la_hops=469  la_frames=60118  la_restarts=11  la_overruns=8  g_late=0  g_cyc_last=63736  g_cyc_max=67970  g_cyc_avg=63879
+Thu Oct 15 10:30:44 IST 2026  > stat
+Thu Oct 15 10:30:44 IST 2026  PC=0x805828  g_init_rc=0  la_i2c_fail=0  la_input=1  la_raw=2  g_mode=3  la_hops=1180  la_frames=151109  la_restarts=14  la_overruns=10  g_late=0  g_cyc_last=65080  g_cyc_max=69188  g_cyc_avg=64633
+Thu Oct 15 10:30:44 IST 2026  > sleep 8000
+Thu Oct 15 10:30:52 IST 2026  > stat
+Thu Oct 15 10:30:52 IST 2026  PC=0x805980  g_init_rc=0  la_i2c_fail=0  la_input=1  la_raw=2  g_mode=3  la_hops=1677  la_frames=214672  la_restarts=23  la_overruns=12  g_late=0  g_cyc_last=64922  g_cyc_max=69188  g_cyc_avg=64504
+Thu Oct 15 10:31:15 IST 2026  > set g_mode = 0
+Thu Oct 15 10:31:15 IST 2026  PC=0x8089dc  g_init_rc=0  la_i2c_fail=0  la_input=1  la_raw=2  g_mode=0  la_hops=3126  la_frames=400165  la_restarts=29  la_overruns=14  g_late=0  g_cyc_last=64864  g_cyc_max=69188  g_cyc_avg=64565
+Thu Oct 15 10:31:15 IST 2026  > sleep 8000
+Thu Oct 15 10:31:23 IST 2026  > stat
+Thu Oct 15 10:31:23 IST 2026  PC=0x805c08  g_init_rc=0  la_i2c_fail=0  la_input=1  la_raw=2  g_mode=0  la_hops=3623  la_frames=463810  la_restarts=39  la_overruns=16  g_late=0  g_cyc_last=25968  g_cyc_max=69188  g_cyc_avg=26229
+Thu Oct 15 10:32:54 IST 2026  > set la_raw = 1
+Thu Oct 15 10:32:54 IST 2026  PC=0x805980  g_init_rc=0  la_i2c_fail=0  la_input=1  la_raw=1  g_mode=0  la_hops=9312  la_frames=1192045  la_restarts=40  la_overruns=18  g_late=0  g_cyc_last=25969  g_cyc_max=69188  g_cyc_avg=25968
+Thu Oct 15 10:32:54 IST 2026  > sleep 1000
+Thu Oct 15 10:32:55 IST 2026  > peak
+Thu Oct 15 10:32:55 IST 2026  la_in  DC=0.03145  AC rms=0.00028 (-71.1 dBFS)  AC peak=0.00096 (-60.4 dBFS)
+Thu Oct 15 10:32:55 IST 2026  > sleep 1000
+Thu Oct 15 10:32:56 IST 2026  > peak
+Thu Oct 15 10:32:57 IST 2026  la_in  DC=0.03164  AC rms=0.00030 (-70.3 dBFS)  AC peak=0.00083 (-61.6 dBFS)
+Thu Oct 15 10:32:57 IST 2026  > sleep 1000
+Thu Oct 15 10:32:58 IST 2026  > peak
+Thu Oct 15 10:32:58 IST 2026  la_in  DC=0.03159  AC rms=0.00029 (-70.7 dBFS)  AC peak=0.00086 (-61.3 dBFS)
+Thu Oct 15 10:38:41 IST 2026  > rd 15 17 25
+Thu Oct 15 10:38:41 IST 2026  codec 15=0x28  17=0xf  25=0x46
+Thu Oct 15 10:38:41 IST 2026  > sleep 1500
+Thu Oct 15 10:38:43 IST 2026  > peak
+Thu Oct 15 10:38:43 IST 2026  la_in  DC=0.03180  AC rms=0.00031 (-70.3 dBFS)  AC peak=0.00098 (-60.2 dBFS)
+Thu Oct 15 10:38:43 IST 2026  > sleep 1000
+Thu Oct 15 10:38:44 IST 2026  > peak
+Thu Oct 15 10:38:44 IST 2026  la_in  DC=0.03164  AC rms=0.00027 (-71.4 dBFS)  AC peak=0.00080 (-61.9 dBFS)
+Thu Oct 15 10:38:44 IST 2026  > codec 25 128
+Thu Oct 15 10:38:44 IST 2026  codec reg 25 = 0x80  rc=0  pending=0
+Thu Oct 15 10:38:44 IST 2026  > sleep 1500
+Thu Oct 15 10:38:46 IST 2026  > peak
+Thu Oct 15 10:38:46 IST 2026  la_in  DC=0.03243  AC rms=0.00044 (-67.2 dBFS)  AC peak=0.00155 (-56.2 dBFS)
+Thu Oct 15 10:38:46 IST 2026  > sleep 1000
+Thu Oct 15 10:38:47 IST 2026  > peak
+Thu Oct 15 10:38:47 IST 2026  la_in  DC=0.03221  AC rms=0.00050 (-66.1 dBFS)  AC peak=0.00145 (-56.7 dBFS)
+Thu Oct 15 10:38:47 IST 2026  > codec 25 192
+Thu Oct 15 10:38:48 IST 2026  codec reg 25 = 0xc0  rc=0  pending=0
+Thu Oct 15 10:38:48 IST 2026  > sleep 1500
+Thu Oct 15 10:38:49 IST 2026  > peak
+Thu Oct 15 10:38:49 IST 2026  la_in  DC=0.03370  AC rms=0.08298 (-21.6 dBFS)  AC peak=0.23428 (-12.6 dBFS)
+Thu Oct 15 10:38:49 IST 2026  > sleep 1000
+Thu Oct 15 10:38:50 IST 2026  > peak
+Thu Oct 15 10:38:50 IST 2026  la_in  DC=0.03211  AC rms=0.08882 (-21.0 dBFS)  AC peak=0.28808 (-10.8 dBFS)
+Thu Oct 15 10:38:50 IST 2026  > codec 15 80
+Thu Oct 15 10:38:51 IST 2026  codec reg 15 = 0x50  rc=0  pending=0
+Thu Oct 15 10:38:51 IST 2026  > sleep 1500
+Thu Oct 15 10:38:52 IST 2026  > peak
+Thu Oct 15 10:38:52 IST 2026  la_in  DC=0.07857  AC rms=0.44517 (-7.0 dBFS)  AC peak=1.07857 (0.7 dBFS)
+Thu Oct 15 10:38:52 IST 2026  > sleep 1000
+Thu Oct 15 10:38:53 IST 2026  > peak
+Thu Oct 15 10:38:53 IST 2026  la_in  DC=0.08342  AC rms=0.44519 (-7.0 dBFS)  AC peak=1.08342 (0.7 dBFS)
+Thu Oct 15 10:38:53 IST 2026  > codec 17 0
+Thu Oct 15 10:38:54 IST 2026  codec reg 17 = 0x0  rc=0  pending=0
+Thu Oct 15 10:38:54 IST 2026  > sleep 1500
+Thu Oct 15 10:38:55 IST 2026  > peak
+Thu Oct 15 10:38:55 IST 2026  la_in  DC=0.14613  AC rms=0.41742 (-7.6 dBFS)  AC peak=1.14613 (1.2 dBFS)
+Thu Oct 15 10:38:55 IST 2026  > sleep 1000
+Thu Oct 15 10:38:56 IST 2026  > peak
+Thu Oct 15 10:38:56 IST 2026  la_in  DC=0.14713  AC rms=0.45370 (-6.9 dBFS)  AC peak=1.14713 (1.2 dBFS)
+Thu Oct 15 10:38:56 IST 2026  > codec 17 240
+Thu Oct 15 10:38:57 IST 2026  codec reg 17 = 0xf0  rc=0  pending=0
+Thu Oct 15 10:38:57 IST 2026  > sleep 1500
+Thu Oct 15 10:38:58 IST 2026  > peak
+Thu Oct 15 10:38:58 IST 2026  la_in  DC=0.11453  AC rms=0.44083 (-7.1 dBFS)  AC peak=1.11453 (0.9 dBFS)
+Thu Oct 15 10:38:58 IST 2026  > sleep 1000
+Thu Oct 15 10:38:59 IST 2026  > peak
+Thu Oct 15 10:38:59 IST 2026  la_in  DC=0.13959  AC rms=0.43549 (-7.2 dBFS)  AC peak=1.13959 (1.1 dBFS)
+Thu Oct 15 10:38:59 IST 2026  > codec 17 15
+Thu Oct 15 10:39:00 IST 2026  codec reg 17 = 0xf  rc=0  pending=0
+Thu Oct 15 10:39:00 IST 2026  > codec 15 40
+Thu Oct 15 10:39:00 IST 2026  codec reg 15 = 0x28  rc=0  pending=0
+Thu Oct 15 10:39:00 IST 2026  > codec 25 192
+Thu Oct 15 10:39:00 IST 2026  codec reg 25 = 0xc0  rc=0  pending=0
+Thu Oct 15 10:39:00 IST 2026  > stat
+Thu Oct 15 10:39:00 IST 2026  PC=0x80582c  g_init_rc=0  la_i2c_fail=0  la_input=1  la_raw=1  g_mode=0  la_hops=31959  la_frames=4090790  la_restarts=192  la_overruns=82  g_late=0  g_cyc_last=25925  g_cyc_max=69188  g_cyc_avg=25924
+Thu Oct 15 10:39:16 IST 2026  > sleep 10000
+Thu Oct 15 10:39:26 IST 2026  > stat
+Thu Oct 15 10:39:26 IST 2026  PC=0x8057e6  g_init_rc=0  la_i2c_fail=0  la_input=1  la_raw=1  g_mode=0  la_hops=33536  la_frames=4292690  la_restarts=199  la_overruns=82  g_late=0  g_cyc_last=25925  g_cyc_max=69188  g_cyc_avg=25924
+Thu Oct 15 10:39:26 IST 2026  > peak
+Thu Oct 15 10:39:26 IST 2026  la_in  DC=0.03232  AC rms=0.07969 (-22.0 dBFS)  AC peak=0.27805 (-11.1 dBFS)
+Thu Oct 15 10:43:13 IST 2026  > codec 25 128
+Thu Oct 15 10:43:13 IST 2026  codec reg 25 = 0x80  rc=0  pending=0
+Thu Oct 15 10:43:13 IST 2026  > codec 15 40
+Thu Oct 15 10:43:14 IST 2026  codec reg 15 = 0x28  rc=0  pending=0
+Thu Oct 15 10:43:14 IST 2026  > codec 17 15
+Thu Oct 15 10:43:14 IST 2026  codec reg 17 = 0xf  rc=0  pending=0
+Thu Oct 15 10:43:14 IST 2026  > sleep 1500
+Thu Oct 15 10:43:15 IST 2026  > peak
+Thu Oct 15 10:43:15 IST 2026  la_in  DC=0.03092  AC rms=0.00049 (-66.3 dBFS)  AC peak=0.00144 (-56.8 dBFS)
+Thu Oct 15 10:43:15 IST 2026  > sleep 800
+Thu Oct 15 10:43:16 IST 2026  > peak
+Thu Oct 15 10:43:16 IST 2026  la_in  DC=0.03493  AC rms=0.00237 (-52.5 dBFS)  AC peak=0.00621 (-44.1 dBFS)
+Thu Oct 15 10:43:16 IST 2026  > codec 17 240
+Thu Oct 15 10:43:17 IST 2026  codec reg 17 = 0xf0  rc=0  pending=0
+Thu Oct 15 10:43:17 IST 2026  > sleep 1500
+Thu Oct 15 10:43:18 IST 2026  > peak
+Thu Oct 15 10:43:18 IST 2026  la_in  DC=0.02201  AC rms=0.02583 (-31.8 dBFS)  AC peak=0.15925 (-16.0 dBFS)
+Thu Oct 15 10:43:18 IST 2026  > sleep 800
+Thu Oct 15 10:43:19 IST 2026  > peak
+Thu Oct 15 10:43:19 IST 2026  la_in  DC=0.02746  AC rms=0.00047 (-66.5 dBFS)  AC peak=0.00181 (-54.9 dBFS)
+Thu Oct 15 10:43:19 IST 2026  > codec 17 0
+Thu Oct 15 10:43:20 IST 2026  codec reg 17 = 0x0  rc=0  pending=0
+Thu Oct 15 10:43:20 IST 2026  > sleep 1500
+Thu Oct 15 10:43:21 IST 2026  > peak
+Thu Oct 15 10:43:21 IST 2026  la_in  DC=0.04215  AC rms=0.14112 (-17.0 dBFS)  AC peak=0.63683 (-3.9 dBFS)
+Thu Oct 15 10:43:21 IST 2026  > sleep 800
+Thu Oct 15 10:43:22 IST 2026  > peak
+Thu Oct 15 10:43:22 IST 2026  la_in  DC=0.03744  AC rms=0.00091 (-60.9 dBFS)  AC peak=0.00272 (-51.3 dBFS)
+Thu Oct 15 10:43:22 IST 2026  > codec 15 60
+Thu Oct 15 10:43:22 IST 2026  codec reg 15 = 0x3c  rc=0  pending=0
+Thu Oct 15 10:43:22 IST 2026  > sleep 1500
+Thu Oct 15 10:43:24 IST 2026  > peak
+Thu Oct 15 10:43:24 IST 2026  la_in  DC=0.06543  AC rms=0.00329 (-49.6 dBFS)  AC peak=0.00830 (-41.6 dBFS)
+Thu Oct 15 10:43:24 IST 2026  > sleep 800
+Thu Oct 15 10:43:25 IST 2026  > peak
+Thu Oct 15 10:43:25 IST 2026  la_in  DC=0.06569  AC rms=0.00335 (-49.5 dBFS)  AC peak=0.00933 (-40.6 dBFS)
+Thu Oct 15 10:43:34 IST 2026  > codec 15 40
+Thu Oct 15 10:43:35 IST 2026  codec reg 15 = 0x28  rc=0  pending=0
+Thu Oct 15 10:43:35 IST 2026  > codec 17 0
+Thu Oct 15 10:43:35 IST 2026  codec reg 17 = 0x0  rc=0  pending=0
+Thu Oct 15 10:43:35 IST 2026  > stat
+Thu Oct 15 10:43:35 IST 2026  PC=0x8057ec  g_init_rc=0  la_i2c_fail=0  la_input=1  la_raw=1  g_mode=0  la_hops=48936  la_frames=6263910  la_restarts=321  la_overruns=121  g_late=0  g_cyc_last=25925  g_cyc_max=69188  g_cyc_avg=25924
