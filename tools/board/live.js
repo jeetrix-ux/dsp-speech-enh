@@ -87,6 +87,12 @@ for (;;) {
             else if (c.indexOf("set ") == 0) halted(function () { s.expression.evaluate(c.substring(4)); stat(); });
             else if (c.indexOf("eval ") == 0) halted(function () { log(c.substring(5) + " = 0x" + Long.toHexString(s.expression.evaluate(c.substring(5)))); });
             else if (c == "peak") halted(peak);
+            else if (c == "rstlog") halted(function () {
+                var w = s.memory.readData(0, s.symbol.getAddress("la_rst_log"), 32, 32);
+                for (var q = 0; q < 8; q++)
+                    log("rst[" + q + "] TSCH=" + w[4 * q] + " XSTAT=0x" + Long.toHexString(w[4 * q + 1] & 0xFFFFFFFF) +
+                        " RSTAT=0x" + Long.toHexString(w[4 * q + 2] & 0xFFFFFFFF) + " frames=" + w[4 * q + 3]);
+            });
             else if (c.indexOf("codec ") == 0) { var f = c.split(/\s+/); codec(parseInt(f[1]), parseInt(f[2])); }
             else if (c.indexOf("rd ") == 0) {
                 var f2 = c.split(" "), out = [];

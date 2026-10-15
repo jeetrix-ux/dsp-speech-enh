@@ -263,6 +263,9 @@ static void mcasp_start(void);
 /* Stall watchdog. A transmit underrun (any CPU halt longer than one frame: a CIO printf, a
    debugger halt) leaves this framing stuck: XBUF full, no XDATA, no more interrupts. If no frame
    arrives for ~4.4 ms (2,000,000 cycles at 456 MHz), reinitialise McASP0 with interrupts off. */
+/* last 8 restarts: {TSCH, XSTAT, RSTAT, la_frames} at the moment the stall was detected */
+volatile unsigned int la_rst_log[8][4];
+
 static void stall_check(void)
 {
     static long last_frames = -1;
@@ -273,10 +276,18 @@ static void stall_check(void)
         last_t = now;
     } else if (now - last_t > 2000000u) {
         unsigned int gie = CSR & 1u;
+        unsigned int k = (unsigned int)la_restarts & 7u;
+        la_rst_log[k][0] = TSCH;                    /* when (upper 32 bits: ~9.4 s units) */
+        la_rst_log[k][1] = REG(MCASP0 + XSTAT);
+        la_rst_log[k][2] = REG(MCASP0 + RSTAT);
+        la_rst_log[k][3] = (unsigned int)la_frames;
         CSR &= ~1u;
         mcasp_init();
         mcasp_start();
-        ICR = 1u << 4;
+        /* The McASP event line may already be high, so no new edge would reach INT4 and the
+           restart would sit idle (seen on the board: ~40 restarts per debugger halt). Set INT4
+           by hand: the ISR services XBUF, the line drops, and normal edges resume. */
+        ISR = 1u << 4;
         CSR |= gie;
         la_restarts++;
         last_t = TSCL;
