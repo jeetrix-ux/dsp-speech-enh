@@ -4,15 +4,15 @@ Hybrid SS-DWT speech enhancement on the TMS320C6748 (EC1311 mini-project).
 Anchor: Iqbal et al., IEEE Access 13 (2025) 39765-39781, doi:10.1109/ACCESS.2025.3546434.
 Deadline: about 4 Nov 2026. Team of three: A platform, B algorithm in C, C evaluation + paper.
 
-## Status checklist (updated 7 Oct)
+## Status checklist (updated 15 Oct)
 
 | | Phase | Dates | Exit test | Status |
 |---|---|---|---|---|
 | P0 | Proposal | 7 Oct | problem statement approved | done; approval pending |
-| P1 | C model + board bring-up | 8-14 Oct | **M1**: C = Python within 1e-4; LINE IN -> LINE OUT works | C side done; **board left** |
-| P2 | Offline board run + cycles | 15-21 Oct | **M2**: board = PC C model; per-block cycle table | code ready; **board left** |
+| P1 | C model + board bring-up | 8-14 Oct | **M1**: C = Python within 1e-4; LINE IN -> LINE OUT works | codec + LINE OUT work on the board (tone heard); **LINE IN needs an aux cable** |
+| P2 | Offline board run + cycles | 15-21 Oct | **M2**: board = PC C model; per-block cycle table | **done 15 Oct** (board = PC within 1e-7; opt3 + Literal cycles); opt0-2 tags left |
 | P3 | Live codec + all measurements | 22-28 Oct | **M3**: results table full, code frozen | live code written, untested; gated variant done |
-| P4 | Paper + demo | 29 Oct-4 Nov | **M4**: paper submitted, demo ready | draft: intro, related work, method, implementation |
+| P4 | Paper + demo | 29 Oct-4 Nov | **M4**: paper submitted, demo ready | draft complete except latency and conclusion; cost table + memory from the board |
 
 **The critical path is now the board.** Every remaining number in the paper is a board measurement.
 Follow `docs/BOARD_BRINGUP.md`.
@@ -46,13 +46,23 @@ Follow `docs/BOARD_BRINGUP.md`.
 - [x] Paper draft `paper/main.tex` (builds with `tectonic main.tex`); tables from
       `eval/make_paper_tables.py`
 
+### Board session 15 Oct (driven headless with `tools/board/*.js`, logs in `results/board/`)
+- [x] Offline Debug + Literal runs: board = PC C model within 1e-7, all five modes (M2 correctness)
+- [x] Cycle table and L2 map feed the paper automatically (`make_paper_tables.py` -> `cost.tex`,
+      `costmacros.tex`): hybrid 64.5k cycles/hop = 0.88 %, literal equations 427k (6.6x)
+- [x] I2C fix: wait for ICMDR.STP between writes (the 2nd write's START was being lost)
+- [x] Framing fix: LCDK needs DSP mode, one 32-bit slot (Chassaing/Reay `L138_LCDK_aic3106_init.c`),
+      not 2-slot I2S. 500 Hz tone (`la_raw = 2`) heard on LINE OUT
+- [x] No printf after audio starts (CIO halt jams the TX); stall watchdog (`la_restarts`)
+- [ ] `la_restarts` still climbs without debugger halts: log XSTAT/RSTAT at each restart, fix
+- [ ] Headset mic on MIC (MIC3) is unusable (no signal at 2.0/2.5 V bias, hiss at AVDD): parked.
+      Live input test needs phone -> LINE IN with a 3.5 mm male-male aux cable, `la_input = 0`
+
 ## Next steps, in order
 
-1. **A (now):** `docs/BOARD_BRINGUP.md` sections 1 and 2. Save every console output in `results/board/`.
-2. **A:** run the four `opt*` tags and the Literal config on the board -> cycle table.
-3. **C:** feed board cycles into `paper/tables/cost.tex` (extend `make_paper_tables.py` to read
-   `results/board/*.txt`), write Results/Cost and the Conclusion; add a spectrogram figure
-   (`eval/` script, vector PDF).
+1. **Board:** find the stall cause (`la_restarts`), then LINE IN pass-through with an aux cable.
+2. **Board:** run `opt0-baseline`, `opt1-dwt`, `opt2-fft` for the optimisation table.
+3. **C:** spectrogram figure (`eval/` script, vector PDF); Conclusion once latency is measured.
 4. **B:** latency measurement in `se_live` (click in, click out, scope or loopback recording);
    optional W = 0 / N = 128 low-latency variant; Q15 only if ahead.
 5. **All:** demo rehearsal: phone -> LINE IN, headphones, switch `g_mode` live.

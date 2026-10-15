@@ -9,6 +9,7 @@
 \usepackage{xcolor}
 \usepackage{url}
 \newcommand{\tbd}[1]{\textcolor{red}{[TBD: #1]}}
+\input{tables/costmacros.tex}
 
 \begin{document}
 
@@ -33,7 +34,8 @@ held-out test split, the improved SS raises PESQ from 1.77 to 2.10 ($p<10^{-50}$
 adds no PESQ but a small, significant intelligibility gain at 0\,dB ($+0.006$ STOI, $p<10^{-5}$), and
 costs quality at 15\,dB; an SNR-gated variant that runs it only when the estimated input SNR is below
 9\,dB keeps the low-SNR gain and removes the high-SNR loss. On the board the simplified hybrid needs
-\tbd{cycles} cycles per 16\,ms frame (\tbd{\%} of real time) with \tbd{ms} end-to-end latency.
+\CostHybCyc{} cycles per 16\,ms hop (\CostHybPct\,\% of real time), \CostSpeedup{} times fewer than
+the published equations implemented literally, with \tbd{ms} end-to-end latency.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -121,11 +123,13 @@ In our float64 reference the literal and simplified chains differ by at most $5.
 \section{Embedded Implementation}\label{sec:impl}
 \subsection{Platform and data flow}
 The target is the TMDSLCDK6748: a TMS320C6748 C674x floating-point DSP at 456\,MHz with 256\,KB of
-L2 RAM and a TLV320AIC3106 codec. The codec is the I$^2$S clock master at 8\,kHz; McASP0 raises one
-interrupt per slot, and the interrupt fills one of two 128-sample hop buffers. The main loop runs
+L2 RAM and a TLV320AIC3106 codec. The codec is the clock master at 8\,kHz in DSP mode, so McASP0 sees one
+32-bit slot per frame holding both 16-bit channels; it raises one interrupt per frame, and the
+interrupt fills one of two 128-sample hop buffers. The main loop runs
 one call of the enhancer per hop, so the real-time budget is $456\times10^6\times0.016=7.30$\,M
-cycles. All code is C99 compiled with TI C6000 8.3.12 at \texttt{-O3}; state and buffers occupy
-\tbd{map file} bytes of L2.
+cycles. All code is C99 compiled with TI C6000 8.3.12 at \texttt{-O3}. The complete live program
+uses \MemTotalKB\,KB of the 256\,KB L2: \MemCodeKB\,KB of code, \MemDataKB\,KB of enhancer state, hop
+buffers and tables, and \MemStackKB\,KB of stack and heap; no external memory is used.
 
 \subsection{Verification chain}
 A Python reference implements every published equation literally and in streaming form. A portable C
@@ -151,10 +155,8 @@ and STOI follows \cite{taal2011}.
 \input{tables/quality.tex}
 \input{tables/significance.tex}
 
-Table~
-ef{tab:quality} shows that nearly all of the PESQ improvement comes from the improved SS
-stage. Table~
-ef{tab:sig} tests each wavelet variant against SS alone on the same files. The
+Table~\ref{tab:quality} shows that nearly all of the PESQ improvement comes from the improved SS
+stage. Table~\ref{tab:sig} tests each wavelet variant against SS alone on the same files. The
 always-on hybrid raises STOI at 0 and 5\,dB but lowers both STOI and PESQ at 10--15\,dB, where its
 thresholds start to remove speech. The gated variant switches the wavelet stage on only while a
 running estimate of the input SNR, $(\bar E-\bar E_n)/\bar E_n$ from the powers the VAD already
@@ -165,6 +167,17 @@ sp01--sp05 by a pre-declared rule: maximise PESQ subject to STOI no more than 0.
 
 \subsection{Cost}
 \input{tables/cost.tex}
+Table~\ref{tab:cost} was measured on the board with the same source as the PC model; the board's
+output matched the PC model to $10^{-7}$ in every mode. The simplified hybrid needs \CostHybCyc{}
+cycles per hop, \CostHybPct\,\% of the real-time budget (worst hop \CostHybMaxPct\,\%), against
+\CostLitCyc{} cycles (\CostLitPct\,\%) for the published equations. The difference is almost
+entirely the closed forms of Section~\ref{sec:findings}: the wavelet stage becomes \CostDwtSpeedup{}
+times cheaper because one transform pair, the bilateral filter and the phase computation disappear,
+and the subtraction stage becomes \CostSsSpeedup{} times cheaper because the iterative refinement is
+replaced by its closed form (Finding~1). The FFT, smoothing and overlap-add are common to both. On this 5\,dB sentence
+the gate kept the wavelet stage off for most hops, so the gated variant cost \CostGatedPct\,\%; its
+worst hop equals the hybrid's. Either way the processor is idle more than 99\,\% of the time, which
+leaves room for a longer frame, a higher sampling rate or further stages.
 
 \section{Conclusion}
 \tbd{three sentences once the board numbers are in.}

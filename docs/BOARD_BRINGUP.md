@@ -28,6 +28,13 @@ on LINE OUT).
 
 ## 2. Live mode: proves the codec path
 
+> **15 Oct board results.** Codec and LINE OUT verified (500 Hz tone with `la_raw = 2`). Default
+> input is now the MIC jack (`la_input = 1`); for the demo set **`la_input = 0` (LINE IN) before
+> running**. A PC headset mic on the MIC jack gave no usable signal; use phone -> LINE IN.
+> `la_init()` no longer prints on success (a CIO printf while audio runs jams the transmitter);
+> it prints only `la_init() = -n` on failure. Watch `la_frames` (should rise by 8000/s) and
+> `la_restarts` (stall watchdog). `tools/board/live.js` drives all of this headless from DSS.
+
 1. Import `ccs/se_live/se_live.projectspec`, build, load.
 2. Before running, in the Expressions window set **`la_raw = 1`**. Run.
    - Console: `se_live: la_init() = 0 ...`. A negative value `-n` means codec register write

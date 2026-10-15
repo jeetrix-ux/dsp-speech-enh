@@ -67,22 +67,82 @@ def significance(d):
                 cells.append(f"{diff.mean():+.3f} & {pv:.1g}")
             rows.append(f"{NAMES[a].split(' \\cite')[0]} & {snr} & " + " & ".join(cells) + " \\\\")
     tex = ("\\begin{table}[t]\\centering\\caption{Paired difference against improved SS alone, "
-           "Wilcoxon signed-rank $p$, 75 files per cell}\\label{tab:sig}\\footnotesize"
+           "Wilcoxon signed-rank $p$, 75 files per cell}\\label{tab:sig}\\setlength{\\tabcolsep}{4pt}\\footnotesize"
            "\\begin{tabular}{lccccc}\\toprule\n"
            "Variant & SNR & $\\Delta$PESQ & $p$ & $\\Delta$STOI & $p$ \\\\\\midrule\n"
            + "\n".join(rows) + "\n\\bottomrule\\end{tabular}\\end{table}\n")
     open(os.path.join(OUT, "significance.tex"), "w").write(tex)
 
 
+BOARD = os.path.join(RES, "board")
+BUDGET = 456e6 * 0.016                      # cycles per 16 ms hop at 456 MHz
+BLOCKS = [("window+FFT", "Window + FFT"), ("VAD+noise+SS", "VAD, noise, subtraction"),
+          ("smooth+IFFT", "Smoothing + IFFT"), ("DWT stage", "DWT stage"), ("OLA", "Overlap-add")]
+
+
+def parse_board(path):
+    """se_offline console -> {mode: {"total": median, "max": max, block: median, ...}}"""
+    out, mode = {}, None
+    for line in open(path):
+        m = re.match(r"(\w+)\s+hops=\s*\d+\s+first=\s*\d+\s+median=\s*(\d+)\s+max=\s*(\d+)", line)
+        if m:
+            mode = m.group(1)
+            out[mode] = {"total": int(m.group(2)), "max": int(m.group(3))}
+            continue
+        m = re.match(r"\s+(.+?)\s+median\s+(\d+) cycles", line)
+        if m and mode:
+            out[mode][m.group(1)] = int(m.group(2))
+    return out
+
+
+def memory():
+    """L2 use of the live program, from the linker map of the build that ran on the board."""
+    text = open(os.path.join(BOARD, "se_live.map")).read()
+    used = int(re.search(r"^\s+DSPL2RAM\s+\w+\s+\w+\s+(\w+)", text, re.M).group(1), 16)
+    sec = {m.group(1): int(m.group(2), 16)
+           for m in re.finditer(r"^\.(\w+)\s+0\s+[0-9a-f]+\s+([0-9a-f]+)", text, re.M)}
+    data = sum(sec.get(s, 0) for s in ("far", "fardata", "bss", "neardata", "const", "switch", "cinit"))
+    kb = lambda b: f"{b / 1024:.1f}"
+    return {"MemTotalKB": kb(used), "MemCodeKB": kb(sec["text"]), "MemDataKB": kb(data),
+            "MemStackKB": kb(sec["stack"] + sec.get("sysmem", 0))}
+
+
 def cost():
-    rows = ["Window + FFT", "VAD, noise, subtraction", "Smoothing + IFFT", "DWT stage", "Overlap-add",
-            "\\textbf{Total per 16\\,ms hop}"]
-    body = "\n".join(f"{r} & \\tbd{{}} & \\tbd{{}} \\\\" for r in rows)
-    tex = ("\\begin{table}[t]\\centering\\caption{Measured cycles per hop on the C6748 "
-           "(median of all hops, time-stamp counter)}\\label{tab:cost}\\footnotesize"
-           "\\begin{tabular}{lcc}\\toprule\nBlock & Simplified & Literal \\cite{iqbal2025} \\\\\\midrule\n"
-           + body + "\n\\bottomrule\\end{tabular}\\end{table}\n")
+    """Table IV and the \\Cost* macros used in the text, from the board consoles in results/board/."""
+    simp = parse_board(os.path.join(BOARD, "offline_opt3_debug.txt"))
+    lit = parse_board(os.path.join(BOARD, "offline_literal.txt"))
+    k = lambda c: f"{c / 1000:.1f}\\,k"
+    rows = [f"{name} & {k(simp['hybrid'][key])} & {k(lit['hybrid'][key])} \\\\" for key, name in BLOCKS]
+    rows.append("\\midrule")
+    for mode, name in (("ss", "Improved SS only"), ("hybrid", "\\textbf{Hybrid}"),
+                       ("gated", "SNR-gated hybrid (ours)")):
+        s, l = simp[mode]["total"], lit[mode]["total"]
+        rows.append(f"{name}, total & {k(s)} ({100 * s / BUDGET:.2f}\\,\\%) & "
+                    f"{k(l)} ({100 * l / BUDGET:.2f}\\,\\%) \\\\")
+    tex = ("\\begin{table}[t]\\centering\\caption{Measured cycles per 16\\,ms hop on the C6748 at 456\\,MHz "
+           "(median over the 177 hops of one NOIZEUS sentence, time-stamp counter; blocks are for the "
+           "hybrid; \\% of the 7.30\\,M-cycle budget)}\\label{tab:cost}\\footnotesize"
+           "\\begin{tabular}{lcc}\\toprule\nBlock & Simplified (ours) & Literal \\cite{iqbal2025} \\\\\\midrule\n"
+           + "\n".join(rows) + "\n\\bottomrule\\end{tabular}\\end{table}\n")
     open(os.path.join(OUT, "cost.tex"), "w").write(tex)
+
+    hs, hl = simp["hybrid"], lit["hybrid"]
+    macros = {
+        "CostHybCyc": f"{hs['total']:,}".replace(",", "{,}"),
+        "CostHybPct": f"{100 * hs['total'] / BUDGET:.2f}",
+        "CostHybMaxPct": f"{100 * hs['max'] / BUDGET:.2f}",
+        "CostLitCyc": f"{hl['total']:,}".replace(",", "{,}"),
+        "CostLitPct": f"{100 * hl['total'] / BUDGET:.2f}",
+        "CostSpeedup": f"{hl['total'] / hs['total']:.1f}",
+        "CostDwtSpeedup": f"{hl['DWT stage'] / hs['DWT stage']:.0f}",
+        "CostSsSpeedup": f"{hl['VAD+noise+SS'] / hs['VAD+noise+SS']:.1f}",
+        "CostGatedPct": f"{100 * simp['gated']['total'] / BUDGET:.2f}",
+    }
+    macros.update(memory())
+    open(os.path.join(OUT, "costmacros.tex"), "w").write(
+        "% generated by eval/make_paper_tables.py from results/board/; do not edit\n"
+        + "".join(f"\\newcommand{{\\{n}}}{{{v}}}\n" for n, v in macros.items()))
+    return macros
 
 
 # --- compiler software-pipelining table ----------------------------------------------------

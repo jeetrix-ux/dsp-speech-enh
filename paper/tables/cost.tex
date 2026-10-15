@@ -1,9 +1,12 @@
-\begin{table}[t]\centering\caption{Measured cycles per hop on the C6748 (median of all hops, time-stamp counter)}\label{tab:cost}\footnotesize\begin{tabular}{lcc}\toprule
-Block & Simplified & Literal \cite{iqbal2025} \\\midrule
-Window + FFT & \tbd{} & \tbd{} \\
-VAD, noise, subtraction & \tbd{} & \tbd{} \\
-Smoothing + IFFT & \tbd{} & \tbd{} \\
-DWT stage & \tbd{} & \tbd{} \\
-Overlap-add & \tbd{} & \tbd{} \\
-\textbf{Total per 16\,ms hop} & \tbd{} & \tbd{} \\
+\begin{table}[t]\centering\caption{Measured cycles per 16\,ms hop on the C6748 at 456\,MHz (median over the 177 hops of one NOIZEUS sentence, time-stamp counter; blocks are for the hybrid; \% of the 7.30\,M-cycle budget)}\label{tab:cost}\footnotesize\begin{tabular}{lcc}\toprule
+Block & Simplified (ours) & Literal \cite{iqbal2025} \\\midrule
+Window + FFT & 11.8\,k & 11.6\,k \\
+VAD, noise, subtraction & 7.6\,k & 63.9\,k \\
+Smoothing + IFFT & 19.9\,k & 19.6\,k \\
+DWT stage & 23.8\,k & 330.7\,k \\
+Overlap-add & 1.2\,k & 1.5\,k \\
+\midrule
+Improved SS only, total & 40.4\,k (0.55\,\%) & 96.4\,k (1.32\,\%) \\
+\textbf{Hybrid}, total & 64.5\,k (0.88\,\%) & 427.4\,k (5.86\,\%) \\
+SNR-gated hybrid (ours), total & 41.0\,k (0.56\,\%) & 97.0\,k (1.33\,\%) \\
 \bottomrule\end{tabular}\end{table}
