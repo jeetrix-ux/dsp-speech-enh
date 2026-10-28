@@ -107,6 +107,16 @@ def memory():
             "MemStackKB": kb(sec["stack"] + sec.get("sysmem", 0))}
 
 
+def latency():
+    """\\Lat* macros from the live click test in results/board/latency_1028.txt (8 kHz frames)."""
+    text = open(os.path.join(BOARD, "latency_1028.txt")).read()
+    codec = int(re.search(r"peak read from RBUF = (\d+) frames", text).group(1))
+    dig = int(re.search(r"^\s+= (\d+) frames = [\d.]+ ms in bypass", text, re.M).group(1))
+    ms = lambda n: f"{n / 8:.2f}".rstrip("0").rstrip(".")
+    return {"LatCodecFr": str(codec), "LatCodecMs": ms(codec), "LatDigFr": str(dig), "LatDigMs": ms(dig),
+            "LatTotalFr": str(codec + dig), "LatTotalMs": ms(codec + dig)}
+
+
 def cost():
     """Table IV and the \\Cost* macros used in the text, from the board consoles in results/board/."""
     simp = parse_board(os.path.join(BOARD, "offline_opt3_debug.txt"))
@@ -139,6 +149,7 @@ def cost():
         "CostGatedPct": f"{100 * simp['gated']['total'] / BUDGET:.2f}",
     }
     macros.update(memory())
+    macros.update(latency())
     base = os.path.join(BOARD, OPT_FILES["opt0-baseline"])
     if os.path.exists(base):
         b = parse_board(base)["hybrid"]["total"]

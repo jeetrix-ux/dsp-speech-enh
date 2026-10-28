@@ -113,7 +113,13 @@ volatile long  la_overruns;            /* McASP receive overruns                
 volatile long  la_frames;              /* McASP interrupts (frames) since start             */
 volatile long  la_restarts;            /* McASP restarts by the stall watchdog in la_poll() */
 volatile int   la_raw;                 /* 1 = copy input straight to output, skip the hop,
-                                          2 = 500 Hz test tone at -12 dBFS (output-path check) */
+                                          2 = 500 Hz test tone at -12 dBFS (output-path check),
+                                          3 = click out, find it on the input (LINE OUT cabled to LINE IN),
+                                          4 = click in place of the input, find it on the output */
+volatile int   la_lat_loop = -1;       /* la_raw 3: frames from click written to XBUF to its peak in RBUF */
+volatile int   la_lat_dig = -1;        /* la_raw 4: frames from click into la_in to its peak in la_out    */
+volatile int   la_lat_peak;            /* |peak| of the last measured click, in 16-bit counts             */
+volatile long  la_lat_n;               /* clicks measured                                                 */
 volatile int   la_input = LA_INPUT_MIC;  /* read by la_init(): LA_INPUT_LINE or LA_INPUT_MIC  */
 
 float la_in[2][LA_HOP];
@@ -349,6 +355,34 @@ static void mcasp_start(void)
     REG(MCASP0 + GBLCTL) |= GBL_XFRST;     while (!(REG(MCASP0 + GBLCTL) & GBL_XFRST)) ;
 }
 
+/* Latency click test (la_raw 3 and 4). One click every LAT_PERIOD frames, at k = 0; the peak of
+   |v - baseline| over the next LAT_WIN frames gives the delay. The baseline is the mean of v over
+   the 256 frames before the click (the ADC has a DC offset). Returns 1 on the click frame. */
+#define LAT_PERIOD 2048
+#define LAT_WIN    1024
+static int   lat_k;
+static float lat_acc, lat_dc, lat_max;
+static int   lat_arg;
+
+static int lat_step(float v, volatile int *result)
+{
+    int k = lat_k, click = k == 0;
+    float d;
+    if (++lat_k == LAT_PERIOD) lat_k = 0;
+    if (click) { lat_dc = lat_acc * (1.0f / 256); lat_acc = 0; lat_max = 0; lat_arg = -1; }
+    if (k < LAT_WIN) {
+        d = v - lat_dc;
+        if (d < 0) d = -d;
+        if (d > lat_max) { lat_max = d; lat_arg = k; }
+    } else if (k == LAT_WIN) {
+        *result = lat_arg;
+        la_lat_peak = (int)lat_max;
+        la_lat_n++;
+    }
+    if (k >= LAT_PERIOD - 256) lat_acc += v;
+    return click;
+}
+
 /* One interrupt per frame (8 kHz). RBUF holds left << 16 | right; the left channel is the input.
    Both output channels carry the same sample. */
 interrupt void mcasp_isr(void)
@@ -368,10 +402,14 @@ interrupt void mcasp_isr(void)
         static int k;
         out = tone[k];
         k = (k + 1) & 15;
-    } else if (la_raw) {
+    } else if (la_raw == 3) {
+        out = lat_step((float)s, &la_lat_loop) ? 16384 : 0;
+    } else if (la_raw == 1) {
         out = s;
     } else {
         y = la_out[cur][idx];
+        if (la_raw == 4)                   /* watch the output in counts; inject after reading it */
+            la_in[cur][idx] = lat_step(y * 32768.0f, &la_lat_dig) ? 0.5f : 0.0f;
         if (y > 0.99997f) y = 0.99997f;
         if (y < -1.0f) y = -1.0f;
         out = (int)(y * 32768.0f);

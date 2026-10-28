@@ -8,6 +8,15 @@
             <instance XML_version="1.2" href="drivers/tixds100v2pru.xml" id="drivers" xml="tixds100v2pru.xml" xmlpath="drivers"/>
             <platform XML_version="1.2" id="platform_0">
                 <instance XML_version="1.2" desc="TMS320C6748" href="devices/c6748.xml" id="TMS320C6748" xml="c6748.xml" xmlpath="devices"/>
+                <device HW_revision="1" XML_version="1.2" description="C674x Floating point DSP" id="TMS320C6748" partnum="TMS320C6748">
+                    <router HW_revision="" XML_version="1.2" description="" id="device_0" isa="ICEPICK_C">
+                        <subpath id="device_1">
+                            <cpu HW_revision="" XML_version="1.2" description="" id="device_2" isa="TMS320C674X">
+                                <property Type="filepathfield" Value="C:/ti/ccs1281/ccs/ccs_base/emulation/boards/lcdkc6748/gel/C6748_LCDK.gel" id="GEL File"/>
+                            </cpu>
+                        </subpath>
+                    </router>
+                </device>
             </platform>
         </connection>
     </configuration>

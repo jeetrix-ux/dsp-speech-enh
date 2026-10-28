@@ -35,7 +35,7 @@ adds no PESQ but a small, significant intelligibility gain at 0\,dB ($+0.006$ ST
 costs quality at 15\,dB; an SNR-gated variant that runs it only when the estimated input SNR is below
 9\,dB keeps the low-SNR gain and removes the high-SNR loss. On the board the simplified hybrid needs
 \CostHybCyc{} cycles per 16\,ms hop (\CostHybPct\,\% of real time), \CostSpeedup{} times fewer than
-the published equations implemented literally, with \tbd{ms} end-to-end latency.
+the published equations implemented literally, with \LatTotalMs\,ms end-to-end latency.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -192,8 +192,25 @@ the gate kept the wavelet stage off for most hops, so the gated variant cost \Co
 worst hop equals the hybrid's. Either way the processor is idle more than 99\,\% of the time, which
 leaves room for a longer frame, a higher sampling rate or further stages.
 
+\subsection{Latency}
+The live program (LINE IN to LINE OUT) was timed with a click test built into the McASP interrupt,
+in 8\,kHz frames. With LINE OUT cabled to LINE IN, a click written to the transmitter peaks at the
+receiver \LatCodecFr{} frames (\LatCodecMs\,ms) later: the codec's DAC and ADC filters and the McASP
+pipeline. With the click injected in place of the input sample and found at the output, the enhancer
+path adds \LatDigFr{} frames (\LatDigMs\,ms) in every mode: two hops of ping-pong buffering (one hop is
+captured while the previous one is processed, then played) and the enhancer's own 256 samples:
+$N-M=128$ of overlap-add plus one hop of look-ahead, since the inter-frame smoothing processes the
+middle of three frames (bypass uses the same path). Input to output is therefore \LatTotalFr{}
+samples, \LatTotalMs\,ms, within the 150\,ms one-way delay that ITU-T G.114 \cite{g114} accepts for
+conversation. Without the smoothing look-ahead ($W=0$) the delay would be one hop (16\,ms) shorter.
+
 \section{Conclusion}
-\tbd{three sentences once the board numbers are in.}
+Three stages of the published SS--DWT hybrid reduce to exact closed forms, and with them the hybrid
+runs live on a C6748 at \CostHybPct\,\% of real time, \CostSpeedup{} times fewer cycles than the
+literal equations, in \MemTotalKB\,KB of on-chip memory and with \LatTotalMs\,ms input-to-output latency.
+On held-out NOIZEUS data nearly all of the quality gain comes from the improved spectral subtraction;
+the wavelet stage helps intelligibility only at low SNR and costs quality at high SNR. Our SNR gate
+keeps the low-SNR gain without the high-SNR loss, so it is the variant we recommend.
 
 \bibliographystyle{IEEEtran}
 \bibliography{refs}

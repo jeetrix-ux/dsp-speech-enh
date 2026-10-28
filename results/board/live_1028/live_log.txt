@@ -1,0 +1,254 @@
+Wed Oct 28 09:30:27 IST 2026  connecting
+Wed Oct 28 09:30:30 IST 2026  connected
+Wed Oct 28 09:30:30 IST 2026  halted + reset
+Wed Oct 28 09:30:33 IST 2026  loaded, la_raw = 1, la_input = 0, g_mode = 0, running
+Wed Oct 28 09:30:36 IST 2026  PC=0x805800  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=1  g_mode=0  la_hops=176  la_frames=22572  la_restarts=0  la_overruns=0  g_late=0  g_cyc_last=27669  g_cyc_max=28045  g_cyc_avg=22929
+Wed Oct 28 09:33:45 IST 2026  > peak
+Wed Oct 28 09:33:46 IST 2026  la_in  DC=0.01010  AC rms=0.09287 (-20.6 dBFS)  AC peak=0.21341 (-13.4 dBFS)
+Wed Oct 28 09:33:46 IST 2026  > sleep 700
+Wed Oct 28 09:33:46 IST 2026  > peak
+Wed Oct 28 09:33:46 IST 2026  la_in  DC=0.00948  AC rms=0.10557 (-19.5 dBFS)  AC peak=0.24741 (-12.1 dBFS)
+Wed Oct 28 09:33:46 IST 2026  > sleep 700
+Wed Oct 28 09:33:47 IST 2026  > peak
+Wed Oct 28 09:33:47 IST 2026  la_in  DC=0.03029  AC rms=0.09207 (-20.7 dBFS)  AC peak=0.24916 (-12.1 dBFS)
+Wed Oct 28 09:33:47 IST 2026  > stat
+Wed Oct 28 09:33:48 IST 2026  PC=0x805c50  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=1  g_mode=0  la_hops=12049  la_frames=1542274  la_restarts=3  la_overruns=3  g_late=0  g_cyc_last=26341  g_cyc_max=28045  g_cyc_avg=27652
+Wed Oct 28 09:33:58 IST 2026  > set la_raw = 0
+Wed Oct 28 09:33:58 IST 2026  PC=0x808a8c  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=0  la_hops=12682  la_frames=1623305  la_restarts=4  la_overruns=3  g_late=0  g_cyc_last=27666  g_cyc_max=28045  g_cyc_avg=27666
+Wed Oct 28 09:33:58 IST 2026  > sleep 3000
+Wed Oct 28 09:34:01 IST 2026  > stat
+Wed Oct 28 09:34:01 IST 2026  PC=0x8059d4  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=0  la_hops=12865  la_frames=1646730  la_restarts=5  la_overruns=4  g_late=0  g_cyc_last=27753  g_cyc_max=28045  g_cyc_avg=27738
+Wed Oct 28 09:40:03 IST 2026  > set g_mode = 1
+Wed Oct 28 09:40:03 IST 2026  PC=0x8057f0  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=1  la_hops=35480  la_frames=4541559  la_restarts=6  la_overruns=5  g_late=0  g_cyc_last=27755  g_cyc_max=28045  g_cyc_avg=27752
+Wed Oct 28 09:40:03 IST 2026  > sleep 8000
+Wed Oct 28 09:40:11 IST 2026  > set g_mode = 0
+Wed Oct 28 09:40:12 IST 2026  PC=0x805c50  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=0  la_hops=35976  la_frames=4605029  la_restarts=7  la_overruns=6  g_late=0  g_cyc_last=42327  g_cyc_max=42926  g_cyc_avg=42297
+Wed Oct 28 09:40:12 IST 2026  > sleep 8000
+Wed Oct 28 09:40:20 IST 2026  > set g_mode = 1
+Wed Oct 28 09:40:20 IST 2026  PC=0x808a40  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=1  la_hops=36471  la_frames=4668414  la_restarts=8  la_overruns=7  g_late=0  g_cyc_last=27756  g_cyc_max=42926  g_cyc_avg=27852
+Wed Oct 28 09:40:20 IST 2026  > sleep 8000
+Wed Oct 28 09:40:28 IST 2026  > stat
+Wed Oct 28 09:40:28 IST 2026  PC=0x808a4c  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=1  la_hops=36967  la_frames=4731885  la_restarts=9  la_overruns=8  g_late=0  g_cyc_last=42369  g_cyc_max=42926  g_cyc_avg=42160
+Wed Oct 28 09:42:47 IST 2026  > set g_mode = 1
+Wed Oct 28 09:42:47 IST 2026  PC=0x8057e8  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=1  la_hops=45618  la_frames=5839142  la_restarts=10  la_overruns=9  g_late=0  g_cyc_last=42123  g_cyc_max=42926  g_cyc_avg=42164
+Wed Oct 28 09:47:04 IST 2026  > peak
+Wed Oct 28 09:47:05 IST 2026  la_in  DC=0.01898  AC rms=0.04181 (-27.6 dBFS)  AC peak=0.11347 (-18.9 dBFS)
+Wed Oct 28 09:47:05 IST 2026  > sleep 1500
+Wed Oct 28 09:47:06 IST 2026  > peak
+Wed Oct 28 09:47:06 IST 2026  la_in  DC=0.01754  AC rms=0.03277 (-29.7 dBFS)  AC peak=0.08262 (-21.7 dBFS)
+Wed Oct 28 09:47:06 IST 2026  > sleep 1500
+Wed Oct 28 09:47:08 IST 2026  > peak
+Wed Oct 28 09:47:08 IST 2026  la_in  DC=0.01870  AC rms=0.03780 (-28.4 dBFS)  AC peak=0.10917 (-19.2 dBFS)
+Wed Oct 28 09:47:39 IST 2026  > set g_mode = 0
+Wed Oct 28 09:47:39 IST 2026  PC=0x805834  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=0  la_hops=63823  la_frames=8169463  la_restarts=14  la_overruns=13  g_late=0  g_cyc_last=42327  g_cyc_max=42926  g_cyc_avg=42396
+Wed Oct 28 09:47:52 IST 2026  > set g_mode = 1
+Wed Oct 28 09:47:52 IST 2026  PC=0x8059d4  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=1  la_hops=64639  la_frames=8273817  la_restarts=15  la_overruns=14  g_late=0  g_cyc_last=27753  g_cyc_max=42926  g_cyc_avg=27756
+Wed Oct 28 09:48:06 IST 2026  > set g_mode = 3
+Wed Oct 28 09:48:06 IST 2026  PC=0x805834  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=3  la_hops=65472  la_frames=8380519  la_restarts=16  la_overruns=15  g_late=0  g_cyc_last=42340  g_cyc_max=42926  g_cyc_avg=42383
+Wed Oct 28 09:48:20 IST 2026  > set g_mode = 4
+Wed Oct 28 09:48:20 IST 2026  PC=0x8057e4  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=4  la_hops=65630  la_frames=8400661  la_restarts=148  la_overruns=124  g_late=0  g_cyc_last=68436  g_cyc_max=71852  g_cyc_avg=62666
+Wed Oct 28 09:48:57 IST 2026  > stat
+Wed Oct 28 09:48:58 IST 2026  PC=0x8059cc  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=4  la_hops=66060  la_frames=8455694  la_restarts=514  la_overruns=355  g_late=0  g_cyc_last=66576  g_cyc_max=73024  g_cyc_avg=67953
+Wed Oct 28 09:48:58 IST 2026  > sleep 10000
+Wed Oct 28 09:49:08 IST 2026  > stat
+Wed Oct 28 09:49:08 IST 2026  PC=0x808a88  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=4  la_hops=66175  la_frames=8470414  la_restarts=611  la_overruns=418  g_late=0  g_cyc_last=67212  g_cyc_max=73024  g_cyc_avg=68034
+Wed Oct 28 09:49:08 IST 2026  > set g_mode = 1
+Wed Oct 28 09:49:08 IST 2026  PC=0x8057f0  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=1  la_hops=66175  la_frames=8470422  la_restarts=612  la_overruns=418  g_late=0  g_cyc_last=67212  g_cyc_max=73024  g_cyc_avg=68034
+Wed Oct 28 09:49:08 IST 2026  > sleep 10000
+Wed Oct 28 09:49:18 IST 2026  > stat
+Wed Oct 28 09:49:18 IST 2026  PC=0x8059d4  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=1  la_hops=66795  la_frames=8549800  la_restarts=613  la_overruns=419  g_late=0  g_cyc_last=42366  g_cyc_max=73024  g_cyc_avg=42446
+Wed Oct 28 09:49:50 IST 2026  > rstlog
+Wed Oct 28 09:49:51 IST 2026  rst[0] TSCH=6 XSTAT=0x105 RSTAT=0x125 frames=8469909
+Wed Oct 28 09:49:51 IST 2026  rst[1] TSCH=6 XSTAT=0x105 RSTAT=0x125 frames=8470030
+Wed Oct 28 09:49:51 IST 2026  rst[2] TSCH=6 XSTAT=0x105 RSTAT=0x125 frames=8470293
+Wed Oct 28 09:49:51 IST 2026  rst[3] TSCH=6 XSTAT=0x105 RSTAT=0x125 frames=8470414
+Wed Oct 28 09:49:51 IST 2026  rst[4] TSCH=6 XSTAT=0x105 RSTAT=0x125 frames=8470423
+Wed Oct 28 09:49:51 IST 2026  rst[5] TSCH=6 XSTAT=0x105 RSTAT=0x125 frames=8549801
+Wed Oct 28 09:49:51 IST 2026  rst[6] TSCH=6 XSTAT=0x105 RSTAT=0x125 frames=8469653
+Wed Oct 28 09:49:51 IST 2026  rst[7] TSCH=6 XSTAT=0x105 RSTAT=0x125 frames=8469781
+Wed Oct 28 09:50:33 IST 2026  > set g_mode = 3
+Wed Oct 28 09:50:34 IST 2026  PC=0x8059d4  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=3  la_hops=71472  la_frames=9148499  la_restarts=615  la_overruns=421  g_late=0  g_cyc_last=42350  g_cyc_max=73024  g_cyc_avg=42398
+Wed Oct 28 09:50:34 IST 2026  > set la_raw = 1
+Wed Oct 28 09:50:34 IST 2026  PC=0x8057e8  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=1  g_mode=3  la_hops=71472  la_frames=9148500  la_restarts=615  la_overruns=422  g_late=0  g_cyc_last=42350  g_cyc_max=73024  g_cyc_avg=42398
+Wed Oct 28 09:50:34 IST 2026  > sleep 10000
+Wed Oct 28 09:50:44 IST 2026  > stat
+Wed Oct 28 09:50:44 IST 2026  PC=0x808a3c  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=1  g_mode=3  la_hops=71582  la_frames=9162511  la_restarts=713  la_overruns=515  g_late=0  g_cyc_last=68430  g_cyc_max=73024  g_cyc_avg=59090
+Wed Oct 28 09:50:44 IST 2026  > sleep 10000
+Wed Oct 28 09:50:54 IST 2026  > stat
+Wed Oct 28 09:50:54 IST 2026  PC=0x805810  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=1  g_mode=3  la_hops=71692  la_frames=9176614  la_restarts=812  la_overruns=608  g_late=0  g_cyc_last=70004  g_cyc_max=73024  g_cyc_avg=64801
+Wed Oct 28 09:50:54 IST 2026  > set la_raw = 0
+Wed Oct 28 09:50:54 IST 2026  PC=0x8059d4  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=3  la_hops=71692  la_frames=9176615  la_restarts=812  la_overruns=609  g_late=0  g_cyc_last=70004  g_cyc_max=73024  g_cyc_avg=64801
+Wed Oct 28 09:50:54 IST 2026  > sleep 10000
+Wed Oct 28 09:51:04 IST 2026  > stat
+Wed Oct 28 09:51:04 IST 2026  PC=0x805828  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=3  la_hops=71803  la_frames=9190805  la_restarts=910  la_overruns=687  g_late=0  g_cyc_last=68190  g_cyc_max=73024  g_cyc_avg=66947
+Wed Oct 28 09:51:04 IST 2026  > sleep 10000
+Wed Oct 28 09:51:14 IST 2026  > stat
+Wed Oct 28 09:51:15 IST 2026  PC=0x8057e4  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=3  la_hops=71915  la_frames=9205142  la_restarts=1008  la_overruns=760  g_late=0  g_cyc_last=67148  g_cyc_max=73024  g_cyc_avg=67548
+Wed Oct 28 09:51:15 IST 2026  > set g_mode = 1
+Wed Oct 28 09:51:15 IST 2026  PC=0x8057ec  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=1  la_hops=71915  la_frames=9205142  la_restarts=1008  la_overruns=760  g_late=0  g_cyc_last=67148  g_cyc_max=73024  g_cyc_avg=67548
+Wed Oct 28 09:51:15 IST 2026  > sleep 10000
+Wed Oct 28 09:51:25 IST 2026  > stat
+Wed Oct 28 09:51:25 IST 2026  PC=0x80a3ac  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=1  la_hops=72541  la_frames=9285250  la_restarts=1009  la_overruns=760  g_late=0  g_cyc_last=42340  g_cyc_max=73024  g_cyc_avg=42393
+Wed Oct 28 09:52:14 IST 2026  > stat
+Wed Oct 28 09:52:14 IST 2026  PC=0x805800  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=1  la_hops=75607  la_frames=9677802  la_restarts=1010  la_overruns=760  g_late=0  g_cyc_last=42366  g_cyc_max=73024  g_cyc_avg=42397
+Wed Oct 28 09:52:14 IST 2026  > eval TSCL
+Wed Oct 28 09:52:15 IST 2026  TSCL = 0x3bc0dd22
+Wed Oct 28 09:52:15 IST 2026  > eval la_frames
+Wed Oct 28 09:52:15 IST 2026  la_frames = 0x93abeb
+Wed Oct 28 09:52:15 IST 2026  > sleep 5000
+Wed Oct 28 09:52:20 IST 2026  > eval TSCL
+Wed Oct 28 09:52:20 IST 2026  TSCL = 0x42ed78e1
+Wed Oct 28 09:52:20 IST 2026  > eval la_frames
+Wed Oct 28 09:52:20 IST 2026  la_frames = 0x9446f3
+Wed Oct 28 09:53:10 IST 2026  > quit
+Wed Oct 28 09:53:10 IST 2026  PC=0x808a6c  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=1  la_hops=79040  la_frames=10117217  la_restarts=1012  la_overruns=762  g_late=0  g_cyc_last=42340  g_cyc_max=73024  g_cyc_avg=42394
+Wed Oct 28 09:53:10 IST 2026  leaving the target running; disconnecting
+Wed Oct 28 09:54:23 IST 2026  connecting
+Wed Oct 28 09:54:27 IST 2026  connected
+Wed Oct 28 09:54:27 IST 2026  halted + reset
+Wed Oct 28 09:55:26 IST 2026  connecting
+Wed Oct 28 09:55:30 IST 2026  connected
+Wed Oct 28 09:55:30 IST 2026  halted + reset
+Wed Oct 28 09:55:31 IST 2026  PLL set by GEL: 456 MHz core
+Wed Oct 28 09:55:34 IST 2026  loaded, la_raw = 1, la_input = 0, la_raw = 0, g_mode = 3, running
+Wed Oct 28 09:55:37 IST 2026  PC=0x8059bc  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=3  la_hops=179  la_frames=23035  la_restarts=4  la_overruns=1  g_late=0  g_cyc_last=65456  g_cyc_max=67148  g_cyc_avg=53761
+Wed Oct 28 09:55:38 IST 2026  > clock
+Wed Oct 28 09:55:41 IST 2026  CPU clock 456.6 MHz (1372116352 cycles over 24040 frames)
+Wed Oct 28 09:55:41 IST 2026  > sleep 10000
+Wed Oct 28 09:55:51 IST 2026  > stat
+Wed Oct 28 09:55:51 IST 2026  PC=0x8059d4  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=3  la_hops=1012  la_frames=129557  la_restarts=8  la_overruns=7  g_late=0  g_cyc_last=63902  g_cyc_max=69432  g_cyc_avg=64466
+Wed Oct 28 09:55:51 IST 2026  > sleep 10000
+Wed Oct 28 09:56:01 IST 2026  > stat
+Wed Oct 28 09:56:01 IST 2026  PC=0x805834  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=3  la_hops=1637  la_frames=209625  la_restarts=15  la_overruns=9  g_late=0  g_cyc_last=65548  g_cyc_max=69432  g_cyc_avg=64528
+Wed Oct 28 09:56:02 IST 2026  > clock
+Wed Oct 28 09:56:05 IST 2026  CPU clock 457.9 MHz (1369479075 cycles over 23925 frames)
+Wed Oct 28 09:56:05 IST 2026  > sleep 10000
+Wed Oct 28 09:56:15 IST 2026  > stat
+Wed Oct 28 09:56:15 IST 2026  PC=0x808a78  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=3  la_hops=2467  la_frames=315792  la_restarts=27  la_overruns=16  g_late=0  g_cyc_last=64150  g_cyc_max=69432  g_cyc_avg=64569
+Wed Oct 28 09:56:15 IST 2026  > sleep 10000
+Wed Oct 28 09:56:25 IST 2026  > stat
+Wed Oct 28 09:56:25 IST 2026  PC=0x8057e6  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=3  la_hops=3091  la_frames=395765  la_restarts=32  la_overruns=18  g_late=0  g_cyc_last=64258  g_cyc_max=69432  g_cyc_avg=64401
+Wed Oct 28 09:56:25 IST 2026  > set g_mode = 4
+Wed Oct 28 09:56:25 IST 2026  PC=0x808a8c  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=4  la_hops=3110  la_frames=398111  la_restarts=36  la_overruns=20  g_late=0  g_cyc_last=64004  g_cyc_max=69432  g_cyc_avg=64411
+Wed Oct 28 09:56:25 IST 2026  > sleep 5000
+Wed Oct 28 09:56:30 IST 2026  > stat
+Wed Oct 28 09:56:31 IST 2026  PC=0x805800  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=4  la_hops=3420  la_frames=437863  la_restarts=44  la_overruns=22  g_late=0  g_cyc_last=63600  g_cyc_max=69432  g_cyc_avg=63605
+Wed Oct 28 09:56:31 IST 2026  > sleep 30000
+Wed Oct 28 09:57:01 IST 2026  > stat
+Wed Oct 28 09:57:01 IST 2026  PC=0x8059d4  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=4  la_hops=5296  la_frames=677926  la_restarts=46  la_overruns=24  g_late=0  g_cyc_last=64316  g_cyc_max=69744  g_cyc_avg=64620
+Wed Oct 28 09:57:34 IST 2026  > set g_mode = 0
+Wed Oct 28 09:57:34 IST 2026  PC=0x8059d4  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=0  la_hops=7380  la_frames=944666  la_restarts=47  la_overruns=26  g_late=0  g_cyc_last=63416  g_cyc_max=69744  g_cyc_avg=64591
+Wed Oct 28 09:57:48 IST 2026  > set g_mode = 1
+Wed Oct 28 09:57:48 IST 2026  PC=0x8057e6  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=1  la_hops=8200  la_frames=1049671  la_restarts=54  la_overruns=28  g_late=0  g_cyc_last=25953  g_cyc_max=69744  g_cyc_avg=25963
+Wed Oct 28 09:58:01 IST 2026  > set g_mode = 3
+Wed Oct 28 09:58:01 IST 2026  PC=0x80580c  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=3  la_hops=9038  la_frames=1156991  la_restarts=56  la_overruns=30  g_late=0  g_cyc_last=39594  g_cyc_max=69744  g_cyc_avg=39561
+Wed Oct 28 09:58:15 IST 2026  > set g_mode = 4
+Wed Oct 28 09:58:15 IST 2026  PC=0x808a78  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=4  la_hops=9887  la_frames=1265631  la_restarts=59  la_overruns=32  g_late=0  g_cyc_last=66450  g_cyc_max=69744  g_cyc_avg=64514
+Wed Oct 28 09:58:57 IST 2026  > set g_mode = 0
+Wed Oct 28 09:58:57 IST 2026  PC=0x8059d4  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=0  la_hops=12478  la_frames=1597262  la_restarts=61  la_overruns=34  g_late=0  g_cyc_last=65570  g_cyc_max=69744  g_cyc_avg=64550
+Wed Oct 28 09:59:10 IST 2026  > set g_mode = 1
+Wed Oct 28 09:59:10 IST 2026  PC=0x8057f0  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=1  la_hops=13314  la_frames=1704254  la_restarts=65  la_overruns=36  g_late=0  g_cyc_last=25953  g_cyc_max=69744  g_cyc_avg=25961
+Wed Oct 28 09:59:24 IST 2026  > set g_mode = 3
+Wed Oct 28 09:59:24 IST 2026  PC=0x808a60  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=3  la_hops=14133  la_frames=1809064  la_restarts=66  la_overruns=37  g_late=0  g_cyc_last=39593  g_cyc_max=69744  g_cyc_avg=39624
+Wed Oct 28 09:59:37 IST 2026  > set g_mode = 4
+Wed Oct 28 09:59:38 IST 2026  PC=0x805828  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=4  la_hops=14985  la_frames=1918181  la_restarts=72  la_overruns=39  g_late=0  g_cyc_last=64512  g_cyc_max=69744  g_cyc_avg=64389
+Wed Oct 28 09:59:58 IST 2026  > set g_mode = 0
+Wed Oct 28 09:59:58 IST 2026  PC=0x808a3c  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=0  la_hops=16272  la_frames=2082846  la_restarts=80  la_overruns=41  g_late=0  g_cyc_last=66888  g_cyc_max=69744  g_cyc_avg=64299
+Wed Oct 28 10:00:12 IST 2026  > set g_mode = 1
+Wed Oct 28 10:00:12 IST 2026  PC=0x805808  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=1  la_hops=17125  la_frames=2192092  la_restarts=85  la_overruns=43  g_late=0  g_cyc_last=25953  g_cyc_max=69744  g_cyc_avg=25960
+Wed Oct 28 10:00:26 IST 2026  > set g_mode = 3
+Wed Oct 28 10:00:26 IST 2026  PC=0x808a78  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=3  la_hops=17960  la_frames=2298931  la_restarts=90  la_overruns=46  g_late=0  g_cyc_last=39593  g_cyc_max=69744  g_cyc_avg=39564
+Wed Oct 28 10:00:39 IST 2026  > set g_mode = 4
+Wed Oct 28 10:00:39 IST 2026  PC=0x808a78  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=4  la_hops=18793  la_frames=2405566  la_restarts=95  la_overruns=48  g_late=0  g_cyc_last=63534  g_cyc_max=69744  g_cyc_avg=64471
+Wed Oct 28 10:02:20 IST 2026  > set g_mode = 0
+Wed Oct 28 10:02:20 IST 2026  PC=0x808a60  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=0  la_hops=25064  la_frames=3208293  la_restarts=100  la_overruns=50  g_late=0  g_cyc_last=66598  g_cyc_max=69952  g_cyc_avg=64621
+Wed Oct 28 10:02:34 IST 2026  > set g_mode = 1
+Wed Oct 28 10:02:34 IST 2026  PC=0x8059d4  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=1  la_hops=25911  la_frames=3316673  la_restarts=101  la_overruns=53  g_late=0  g_cyc_last=25954  g_cyc_max=69952  g_cyc_avg=25961
+Wed Oct 28 10:04:04 IST 2026  > set g_mode = 0
+Wed Oct 28 10:04:04 IST 2026  PC=0x808a44  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=0  la_hops=31564  la_frames=4040296  la_restarts=105  la_overruns=56  g_late=0  g_cyc_last=39593  g_cyc_max=69952  g_cyc_avg=39642
+Wed Oct 28 10:04:18 IST 2026  > set g_mode = 1
+Wed Oct 28 10:04:18 IST 2026  PC=0x8057e6  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=1  la_hops=32407  la_frames=4148217  la_restarts=106  la_overruns=58  g_late=0  g_cyc_last=25953  g_cyc_max=69952  g_cyc_avg=25956
+Wed Oct 28 10:04:31 IST 2026  > set g_mode = 3
+Wed Oct 28 10:04:32 IST 2026  PC=0x805c50  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=3  la_hops=33245  la_frames=4255388  la_restarts=112  la_overruns=60  g_late=0  g_cyc_last=39593  g_cyc_max=69952  g_cyc_avg=39622
+Wed Oct 28 10:04:32 IST 2026  > set g_mode = 3
+Wed Oct 28 10:04:32 IST 2026  PC=0x8057e0  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=3  la_hops=33263  la_frames=4257726  la_restarts=119  la_overruns=62  g_late=0  g_cyc_last=61956  g_cyc_max=69952  g_cyc_avg=43099
+Wed Oct 28 10:04:46 IST 2026  > set g_mode = 4
+Wed Oct 28 10:04:46 IST 2026  PC=0x808a46  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=4  la_hops=34107  la_frames=4365821  la_restarts=123  la_overruns=64  g_late=0  g_cyc_last=67306  g_cyc_max=69952  g_cyc_avg=64588
+Wed Oct 28 10:05:33 IST 2026  > set g_mode = 0
+Wed Oct 28 10:05:33 IST 2026  PC=0x8057e4  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=0  la_hops=37062  la_frames=4743981  la_restarts=128  la_overruns=66  g_late=0  g_cyc_last=65542  g_cyc_max=69952  g_cyc_avg=64697
+Wed Oct 28 10:05:47 IST 2026  > set g_mode = 1
+Wed Oct 28 10:05:47 IST 2026  PC=0x8057e6  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=1  la_hops=37917  la_frames=4853479  la_restarts=132  la_overruns=68  g_late=0  g_cyc_last=25954  g_cyc_max=69952  g_cyc_avg=25960
+Wed Oct 28 10:06:01 IST 2026  > set g_mode = 3
+Wed Oct 28 10:06:01 IST 2026  PC=0x805828  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=3  la_hops=38754  la_frames=4960604  la_restarts=137  la_overruns=70  g_late=0  g_cyc_last=39594  g_cyc_max=69952  g_cyc_avg=39567
+Wed Oct 28 10:06:14 IST 2026  > set g_mode = 4
+Wed Oct 28 10:06:14 IST 2026  PC=0x808a6c  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=4  la_hops=39596  la_frames=5068363  la_restarts=139  la_overruns=72  g_late=0  g_cyc_last=64338  g_cyc_max=69952  g_cyc_avg=64671
+Wed Oct 28 10:10:31 IST 2026  > set g_mode = 0
+Wed Oct 28 10:10:31 IST 2026  PC=0x808a44  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=0  la_hops=55604  la_frames=7117380  la_restarts=144  la_overruns=75  g_late=0  g_cyc_last=64680  g_cyc_max=70544  g_cyc_avg=64671
+Wed Oct 28 10:10:44 IST 2026  > set g_mode = 0
+Wed Oct 28 10:10:44 IST 2026  PC=0x805810  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=0  la_hops=56438  la_frames=7224114  la_restarts=148  la_overruns=77  g_late=0  g_cyc_last=25954  g_cyc_max=70544  g_cyc_avg=25962
+Wed Oct 28 10:10:58 IST 2026  > set g_mode = 1
+Wed Oct 28 10:10:58 IST 2026  PC=0x805828  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=1  la_hops=57296  la_frames=7333910  la_restarts=149  la_overruns=79  g_late=0  g_cyc_last=25954  g_cyc_max=70544  g_cyc_avg=25953
+Wed Oct 28 10:11:11 IST 2026  > set g_mode = 3
+Wed Oct 28 10:11:12 IST 2026  PC=0x808a78  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=3  la_hops=58122  la_frames=7439647  la_restarts=153  la_overruns=81  g_late=0  g_cyc_last=39593  g_cyc_max=70544  g_cyc_avg=39612
+Wed Oct 28 10:11:25 IST 2026  > set g_mode = 4
+Wed Oct 28 10:11:25 IST 2026  PC=0x805800  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=4  la_hops=58952  la_frames=7545974  la_restarts=158  la_overruns=82  g_late=0  g_cyc_last=64396  g_cyc_max=70544  g_cyc_avg=64665
+Wed Oct 28 10:12:00 IST 2026  > set g_mode = 0
+Wed Oct 28 10:12:00 IST 2026  PC=0x8059bc  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=0  la_hops=61129  la_frames=7824522  la_restarts=159  la_overruns=84  g_late=0  g_cyc_last=63406  g_cyc_max=70544  g_cyc_avg=64653
+Wed Oct 28 10:12:14 IST 2026  > set g_mode = 0
+Wed Oct 28 10:12:14 IST 2026  PC=0x808a40  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=0  la_hops=61965  la_frames=7931576  la_restarts=163  la_overruns=86  g_late=0  g_cyc_last=25954  g_cyc_max=70544  g_cyc_avg=25961
+Wed Oct 28 10:12:28 IST 2026  > set g_mode = 1
+Wed Oct 28 10:12:28 IST 2026  PC=0x808a44  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=1  la_hops=62824  la_frames=8041578  la_restarts=171  la_overruns=88  g_late=0  g_cyc_last=25953  g_cyc_max=70544  g_cyc_avg=25953
+Wed Oct 28 10:12:41 IST 2026  > set g_mode = 3
+Wed Oct 28 10:12:41 IST 2026  PC=0x805800  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=3  la_hops=63664  la_frames=8149104  la_restarts=172  la_overruns=90  g_late=0  g_cyc_last=40156  g_cyc_max=70544  g_cyc_avg=39619
+Wed Oct 28 10:12:55 IST 2026  > set g_mode = 4
+Wed Oct 28 10:12:55 IST 2026  PC=0x8057f4  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=4  la_hops=64505  la_frames=8256708  la_restarts=174  la_overruns=92  g_late=0  g_cyc_last=63658  g_cyc_max=70544  g_cyc_avg=64510
+Wed Oct 28 10:13:31 IST 2026  > set g_mode = 0
+Wed Oct 28 10:13:31 IST 2026  PC=0x805816  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=0  la_hops=66748  la_frames=8543787  la_restarts=175  la_overruns=94  g_late=0  g_cyc_last=63538  g_cyc_max=70544  g_cyc_avg=64570
+Wed Oct 28 10:13:44 IST 2026  > set g_mode = 0
+Wed Oct 28 10:13:45 IST 2026  PC=0x8057ec  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=0  la_hops=67577  la_frames=8649927  la_restarts=180  la_overruns=96  g_late=0  g_cyc_last=25953  g_cyc_max=70544  g_cyc_avg=25962
+Wed Oct 28 10:13:58 IST 2026  > set g_mode = 1
+Wed Oct 28 10:13:58 IST 2026  PC=0x805828  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=1  la_hops=68405  la_frames=8755871  la_restarts=186  la_overruns=98  g_late=0  g_cyc_last=25953  g_cyc_max=70544  g_cyc_avg=25953
+Wed Oct 28 10:14:12 IST 2026  > set g_mode = 3
+Wed Oct 28 10:14:12 IST 2026  PC=0x808a44  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=3  la_hops=69250  la_frames=8864008  la_restarts=188  la_overruns=100  g_late=0  g_cyc_last=39594  g_cyc_max=70544  g_cyc_avg=39565
+Wed Oct 28 10:14:25 IST 2026  > set g_mode = 4
+Wed Oct 28 10:14:25 IST 2026  PC=0x8057e6  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=4  la_hops=70078  la_frames=8970071  la_restarts=189  la_overruns=102  g_late=0  g_cyc_last=64486  g_cyc_max=70544  g_cyc_avg=64491
+Wed Oct 28 10:17:12 IST 2026  > quit
+Wed Oct 28 10:17:12 IST 2026  PC=0x8059bc  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=4  la_hops=80477  la_frames=10301135  la_restarts=191  la_overruns=104  g_late=0  g_cyc_last=64230  g_cyc_max=70544  g_cyc_avg=64568
+Wed Oct 28 10:17:12 IST 2026  leaving the target running; disconnecting
+Wed Oct 28 10:17:21 IST 2026  connecting
+Wed Oct 28 10:17:23 IST 2026  connected
+Wed Oct 28 10:17:23 IST 2026  halted + reset
+Wed Oct 28 10:17:24 IST 2026  PLL set by GEL: 456 MHz core
+Wed Oct 28 10:17:27 IST 2026  loaded, la_raw = 1, la_input = 0, la_raw = 3, g_mode = 0, running
+Wed Oct 28 10:17:30 IST 2026  PC=0x808e2c  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=3  g_mode=0  la_hops=181  la_frames=23247  la_restarts=5  la_overruns=1  g_late=0  g_cyc_last=25924  g_cyc_max=26284  g_cyc_avg=21703  la_lat_loop=378  la_lat_dig=-1  la_lat_peak=62  la_lat_n=11
+Wed Oct 28 10:19:17 IST 2026  > stat
+Wed Oct 28 10:19:17 IST 2026  PC=0x808e1c  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=3  g_mode=0  la_hops=6858  la_frames=877827  la_restarts=10  la_overruns=3  g_late=0  g_cyc_last=25925  g_cyc_max=26284  g_cyc_avg=25924  la_lat_loop=42  la_lat_dig=-1  la_lat_peak=13715  la_lat_n=429
+Wed Oct 28 10:19:17 IST 2026  > sleep 3000
+Wed Oct 28 10:19:20 IST 2026  > stat
+Wed Oct 28 10:19:20 IST 2026  PC=0x8059cc  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=3  g_mode=0  la_hops=7045  la_frames=901767  la_restarts=14  la_overruns=5  g_late=0  g_cyc_last=25924  g_cyc_max=26284  g_cyc_avg=25924  la_lat_loop=42  la_lat_dig=-1  la_lat_peak=13712  la_lat_n=440
+Wed Oct 28 10:19:20 IST 2026  > sleep 3000
+Wed Oct 28 10:19:23 IST 2026  > stat
+Wed Oct 28 10:19:23 IST 2026  PC=0x808e68  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=3  g_mode=0  la_hops=7232  la_frames=925755  la_restarts=18  la_overruns=8  g_late=0  g_cyc_last=25924  g_cyc_max=26284  g_cyc_avg=25924  la_lat_loop=42  la_lat_dig=-1  la_lat_peak=13717  la_lat_n=452
+Wed Oct 28 10:19:32 IST 2026  > set la_raw = 4
+Wed Oct 28 10:19:32 IST 2026  PC=0x808e24  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=4  g_mode=0  la_hops=7772  la_frames=994823  la_restarts=19  la_overruns=10  g_late=0  g_cyc_last=25924  g_cyc_max=26284  g_cyc_avg=25924  la_lat_loop=42  la_lat_dig=-1  la_lat_peak=13711  la_lat_n=486
+Wed Oct 28 10:19:32 IST 2026  > sleep 3000
+Wed Oct 28 10:19:35 IST 2026  > stat
+Wed Oct 28 10:19:35 IST 2026  PC=0x808e24  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=4  g_mode=0  la_hops=7958  la_frames=1018657  la_restarts=27  la_overruns=13  g_late=0  g_cyc_last=25924  g_cyc_max=26284  g_cyc_avg=25924  la_lat_loop=42  la_lat_dig=512  la_lat_peak=16384  la_lat_n=497
+Wed Oct 28 10:19:35 IST 2026  > sleep 2000
+Wed Oct 28 10:19:37 IST 2026  > stat
+Wed Oct 28 10:19:37 IST 2026  PC=0x808e2c  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=4  g_mode=0  la_hops=8083  la_frames=1034668  la_restarts=35  la_overruns=15  g_late=0  g_cyc_last=25925  g_cyc_max=26284  g_cyc_avg=25924  la_lat_loop=42  la_lat_dig=512  la_lat_peak=16384  la_lat_n=505
+Wed Oct 28 10:19:37 IST 2026  > set g_mode = 1
+Wed Oct 28 10:19:37 IST 2026  PC=0x80580c  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=4  g_mode=1  la_hops=8083  la_frames=1034671  la_restarts=37  la_overruns=16  g_late=0  g_cyc_last=25925  g_cyc_max=26284  g_cyc_avg=25924  la_lat_loop=42  la_lat_dig=512  la_lat_peak=16384  la_lat_n=505
+Wed Oct 28 10:19:37 IST 2026  > sleep 3000
+Wed Oct 28 10:19:40 IST 2026  > stat
+Wed Oct 28 10:19:41 IST 2026  PC=0x808e20  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=4  g_mode=1  la_hops=8269  la_frames=1058480  la_restarts=42  la_overruns=17  g_late=0  g_cyc_last=39557  g_cyc_max=40119  g_cyc_avg=37404  la_lat_loop=42  la_lat_dig=512  la_lat_peak=5461  la_lat_n=517
+Wed Oct 28 10:19:41 IST 2026  > set g_mode = 3
+Wed Oct 28 10:19:41 IST 2026  PC=0x805816  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=4  g_mode=3  la_hops=8269  la_frames=1058483  la_restarts=44  la_overruns=18  g_late=0  g_cyc_last=39557  g_cyc_max=40119  g_cyc_avg=37404  la_lat_loop=42  la_lat_dig=512  la_lat_peak=5461  la_lat_n=517
+Wed Oct 28 10:19:41 IST 2026  > sleep 3000
+Wed Oct 28 10:19:44 IST 2026  > stat
+Wed Oct 28 10:19:44 IST 2026  PC=0x8059d4  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=4  g_mode=3  la_hops=8457  la_frames=1082582  la_restarts=45  la_overruns=19  g_late=0  g_cyc_last=62530  g_cyc_max=65140  g_cyc_avg=58814  la_lat_loop=42  la_lat_dig=512  la_lat_peak=5461  la_lat_n=529
+Wed Oct 28 10:19:44 IST 2026  > set g_mode = 4
+Wed Oct 28 10:19:44 IST 2026  PC=0x805808  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=4  g_mode=4  la_hops=8457  la_frames=1082586  la_restarts=48  la_overruns=20  g_late=0  g_cyc_last=62530  g_cyc_max=65140  g_cyc_avg=58814  la_lat_loop=42  la_lat_dig=512  la_lat_peak=5461  la_lat_n=529
+Wed Oct 28 10:19:44 IST 2026  > sleep 3000
+Wed Oct 28 10:19:47 IST 2026  > stat
+Wed Oct 28 10:19:47 IST 2026  PC=0x805834  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=4  g_mode=4  la_hops=8644  la_frames=1106507  la_restarts=55  la_overruns=21  g_late=0  g_cyc_last=39598  g_cyc_max=65140  g_cyc_avg=42737  la_lat_loop=42  la_lat_dig=512  la_lat_peak=5461  la_lat_n=540

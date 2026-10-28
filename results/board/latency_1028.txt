@@ -1,0 +1,15 @@
+End-to-end latency, LCDK6748 at 456.6 MHz (measured), se_live, 8 kHz. 28 Oct 2026.
+Method: click test built into the McASP ISR (lcdk_audio.c, la_raw 3 and 4), one click every 2048
+frames, peak of |v - baseline| in the next 1024 frames. Full log: live_1028/live_log.txt.
+
+1. Codec round trip (la_raw = 3, LINE OUT cabled to LINE IN):
+   click written to XBUF -> peak read from RBUF = 42 frames = 5.25 ms
+   (stable over 440+ clicks; peak 13715 counts for a 16384 click)
+2. Processing (la_raw = 4, click replaces the input sample, watched on la_out):
+   = 512 frames = 64.0 ms in bypass, SS, hybrid and gated alike
+   = 256 driver ping-pong (capture one hop, process during the next, play it the hop after)
+   + 256 SE_DELAY (one frame + one hop of look-ahead for the W = 1 smoothing)
+   bypass returns the click at exactly 16384 (perfect reconstruction); SS-based modes at 5461 =
+   16384/3, the W = 1 three-frame smoothing of a single-frame event.
+
+Analog in -> analog out = 42 + 512 = 554 samples = 69.25 ms.

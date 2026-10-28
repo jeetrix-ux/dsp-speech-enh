@@ -2,7 +2,7 @@
 //   set <expr>   halt, evaluate (e.g. "g_mode = 3"), resume
 //   stat         halt, log the counters, resume
 //   quit         log, leave the target running, disconnect
-// usage: dss.bat live.js <ccxml> <se_live.out> <dir>
+// usage: dss.bat live.js <ccxml> <se_live.out> <dir>   (optional <dir>/pre.txt: expressions set before running)
 importPackage(Packages.com.ti.debug.engine.scripting);
 importPackage(Packages.com.ti.ccstudio.scripting.environment);
 importPackage(Packages.java.lang);
@@ -18,13 +18,27 @@ var server = env.getServer("DebugServer.1");
 server.setConfig(ccxml);
 var s = server.openSession(".*C674.*");
 log("connecting"); s.target.connect(); log("connected"); try { s.target.halt(); } catch (e) {} s.target.reset(); log("halted + reset");
+// Without a GEL nothing sets the PLL: the CPU then runs at the 24 MHz crystal, a frame is only
+// ~3000 cycles and the DWT's non-interruptible loops make McASP under/overrun (28 Oct). The ccxml
+// names C6748_LCDK.gel, whose OnTargetConnect sets 300 MHz; the paper's budget assumes 456 MHz.
+s.expression.evaluate("Core_456MHz_mDDR_150MHz()");
+log("PLL set by GEL: 456 MHz core");
 s.memory.loadProgram(prog);
 s.expression.evaluate("la_raw = 1");
-log("loaded, la_raw = 1, running");
+// optional <dir>/pre.txt: start-up expressions read by la_init(), one per line, e.g. "la_input = 0" for LINE IN
+// (a file, not an argument: dss.bat chokes on "=" in its arguments)
+var pre = [], pref = new File(dir + "\\pre.txt");
+if (pref.exists()) {
+    var pr = new BufferedReader(new FileReader(pref)), pl;
+    while ((pl = pr.readLine()) != null) { pl = String(pl).replace(/^\s+|\s+$/g, ""); if (pl.length) pre.push(pl); }
+    pr.close();
+}
+for (var k = 0; k < pre.length; k++) s.expression.evaluate(pre[k]);
+log("loaded, la_raw = 1" + (pre.length ? ", " + pre.join(", ") : "") + ", running");
 s.target.runAsynch();
 
 var VARS = ["g_init_rc", "la_i2c_fail", "la_input", "la_raw", "g_mode", "la_hops", "la_frames", "la_restarts", "la_overruns", "g_late",
-            "g_cyc_last", "g_cyc_max", "g_cyc_avg"];
+            "g_cyc_last", "g_cyc_max", "g_cyc_avg", "la_lat_loop", "la_lat_dig", "la_lat_peak", "la_lat_n"];
 function stat() {
     var parts = [];
     for (var i = 0; i < VARS.length; i++) {
@@ -65,6 +79,15 @@ function codec(reg, val) {
     });
 }
 function halted(f) { s.target.halt(); try { f(); } finally { s.target.runAsynch(); } }
+// CPU clock = TSC cycles per McASP frame x 8 kHz, over ~3 s (frames must be flowing)
+function clock() {
+    var t0, f0, t1, f1;
+    halted(function () { t0 = s.expression.evaluate("TSCL"); f0 = s.expression.evaluate("la_frames"); });
+    Thread.sleep(3000);
+    halted(function () { t1 = s.expression.evaluate("TSCL"); f1 = s.expression.evaluate("la_frames"); });
+    var dt = (t1 - t0 + 4294967296) % 4294967296;
+    log("CPU clock " + (dt / (f1 - f0) * 8000 / 1e6).toFixed(1) + " MHz (" + dt + " cycles over " + (f1 - f0) + " frames)");
+}
 
 Thread.sleep(3000);
 halted(stat);
@@ -87,6 +110,7 @@ for (;;) {
             else if (c.indexOf("set ") == 0) halted(function () { s.expression.evaluate(c.substring(4)); stat(); });
             else if (c.indexOf("eval ") == 0) halted(function () { log(c.substring(5) + " = 0x" + Long.toHexString(s.expression.evaluate(c.substring(5)))); });
             else if (c == "peak") halted(peak);
+            else if (c == "clock") clock();
             else if (c == "rstlog") halted(function () {
                 var w = s.memory.readData(0, s.symbol.getAddress("la_rst_log"), 32, 32);
                 for (var q = 0; q < 8; q++)
