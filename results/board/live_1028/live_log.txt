@@ -292,3 +292,6 @@ Wed Oct 28 10:32:23 IST 2026  > set g_mode = 3
 Wed Oct 28 10:32:23 IST 2026  PC=0x8057e6  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=3  la_hops=16214  la_frames=2075506  la_restarts=58  la_overruns=36  g_late=0  g_cyc_last=39557  g_cyc_max=70996  g_cyc_avg=39583  la_lat_loop=-1  la_lat_dig=-1  la_lat_peak=0  la_lat_n=0
 Wed Oct 28 10:32:37 IST 2026  > set g_mode = 4
 Wed Oct 28 10:32:37 IST 2026  PC=0x8059c0  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=4  la_hops=17061  la_frames=2183855  la_restarts=66  la_overruns=38  g_late=0  g_cyc_last=64368  g_cyc_max=70996  g_cyc_avg=64485  la_lat_loop=-1  la_lat_dig=-1  la_lat_peak=0  la_lat_n=0
+Wed Oct 28 10:34:08 IST 2026  > quit
+Wed Oct 28 10:34:08 IST 2026  PC=0x808e68  g_init_rc=0  la_i2c_fail=0  la_input=0  la_raw=0  g_mode=4  la_hops=22736  la_frames=2910310  la_restarts=74  la_overruns=40  g_late=0  g_cyc_last=66022  g_cyc_max=70996  g_cyc_avg=64598  la_lat_loop=-1  la_lat_dig=-1  la_lat_peak=0  la_lat_n=0
+Wed Oct 28 10:34:08 IST 2026  leaving the target running; disconnecting
