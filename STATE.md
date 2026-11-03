@@ -1,4 +1,4 @@
-# DSP speech-enh - state (updated 2026-10-28, end of lab session)
+# DSP speech-enh - state (updated 2026-11-03, presentation is 4 Nov)
 Goal: real-time hybrid SS-DWT speech enhancer on the TMS320C6748 LCDK (EC1311 mini-project). Deadline: ~4 Nov 2026 (paper + demo).
 Where: ~/dsp-speech-enh (private github.com/jeetrix-ux/dsp-speech-enh, main pushed), plan: docs/PLAN.md, board guide: docs/BOARD_BRINGUP.md, paper: paper/main.tex
 Team: Jeet Milishia 24ECB0B25, Manav Prajapati 24ECB0B34, Vamsi Krishna 24ECB0B62 (roles A/B/C not assigned yet)
@@ -9,7 +9,7 @@ Team: Jeet Milishia 24ECB0B25, Manav Prajapati 24ECB0B34, Vamsi Krishna 24ECB0B6
 - [x] P2 Offline board run: board = PC C within 1e-7, all 5 modes; cycle table (15 Oct)
 - [x] P3 Live LINE IN -> enhancer -> LINE OUT, all modes real-time (after PLL fix), latency measured (28 Oct)
 - [x] P4a Paper: latency subsection + conclusion written, no TBD left (28 Oct)
-- [x] P4b Demo built and run 3x clean on the board (eval/demo_live.py, 28 Oct)
+- [x] P4b Demo built and run 3x clean on the board (eval/demo_live.py, 28 Oct); 3 Nov: keys 1-5 pick one mode, X stop, footer = measured cycles from live_log; runbook docs/DEMO_RUNBOOK.md (CCS GUI + dashboard)
 - [ ] P4c Author block: names/roles/department/institution/emails   <- NEXT (user chose to keep placeholders for now)
 - [ ] P4d Demo rehearsal with the team + final paper read-through before ~4 Nov
 
@@ -32,7 +32,7 @@ Team: Jeet Milishia 24ECB0B25, Manav Prajapati 24ECB0B34, Vamsi Krishna 24ECB0B6
 - Repo stays private until after grading.
 
 ## How to run / gotchas
-- **Demo:** (1) build: `sh tools/ccs_build.sh ccs/se_live/se_live.projectspec se_live Debug` -> $TEMP/se_ws_check/se_live/Debug/se_live.out; (2) results/board/live_1028/pre.txt = `la_input = 0`, `la_raw = 0`, `g_mode = 0`; (3) `dss.bat tools/board/live.js <ccxml> <out> results/board/live_1028`; (4) `python eval/demo_live.py`, SPACE.
+- **Demo: follow docs/DEMO_RUNBOOK.md.** Short form: (1) build: `sh tools/ccs_build.sh ccs/se_live/se_live.projectspec se_live Debug` -> $TEMP/se_ws_check/se_live/Debug/se_live.out; (2) results/board/live_1028/pre.txt = `la_input = 0`, `la_raw = 0`, `g_mode = 0`; (3) `dss.bat tools/board/live.js <ccxml> <out> results/board/live_1028`; (4) `python eval/demo_live.py`, SPACE.
 - **PLL:** without a GEL the CPU runs at 24 MHz and hybrid/gated stall (~10 restarts/s, XUNDRN+ROVRN). ccxml names C6748_LCDK.gel (sets 300 MHz on connect); live.js then calls Core_456MHz_mDDR_150MHz(); `clock` command checks it.
 - live.js reads start-up expressions from <dir>/pre.txt (dss.bat breaks on "=" in arguments). Commands via cmd.txt: set/eval/stat/peak/clock/codec/rd/rstlog/quit.
 - Latency test: la_raw = 3 (LINE OUT cabled to LINE IN) -> la_lat_loop; la_raw = 4 -> la_lat_dig.
