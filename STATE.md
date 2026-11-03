@@ -11,6 +11,7 @@ Team: Jeet Milishia 24ECB0B25, Manav Prajapati 24ECB0B34, Vamsi Krishna 24ECB0B6
 - [x] P4a Paper: latency subsection + conclusion written, no TBD left (28 Oct)
 - [x] P4b Demo built and run 3x clean on the board (eval/demo_live.py, 28 Oct); 3 Nov: keys 1-5 pick one mode, X stop, footer = measured cycles from live_log; runbook docs/DEMO_RUNBOOK.md (CCS GUI + dashboard)
 - [ ] P4c Author block: names/roles/department/institution/emails   <- NEXT (user chose to keep placeholders for now)
+- [x] P4e Final presentation deck (17 slides, speaker notes): https://claude.ai/artifact/2Mt4mNuYeepBN6AYc9qVT6 (3 Nov)
 - [ ] P4d Demo rehearsal with the team + final paper read-through before ~4 Nov
 
 ## Key facts and numbers
