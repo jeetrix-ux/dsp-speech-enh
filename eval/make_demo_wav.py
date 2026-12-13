@@ -7,6 +7,7 @@ settle after a mode switch. This writes one ~50 s, 8 kHz file in two sections:
 Each section opens with 2 s of noise only and leaves 0.7 s of noise between sentences.
 
 usage: python eval/make_demo_wav.py [out.wav]
+       python eval/make_demo_wav.py --present demo     (loopable clean + 10 dB files for the CCS demo)
 """
 import sys
 import numpy as np
@@ -34,7 +35,24 @@ def at_snr(s, n, snr_db):
     return s + g * n
 
 
+def present(outdir, snr=10.0):
+    """Files for the CCS demo, played on loop: sp01-sp08 clean, and in white noise at `snr` dB.
+    The noisy file has noise in every sample (no silent lead), so a g_mode switch at any moment
+    of the loop gives the SS noise estimate noise to learn from."""
+    import os
+    os.makedirs(outdir, exist_ok=True)
+    s = speech_track(range(1, 9))
+    y = at_snr(s, rng.standard_normal(len(s)), snr)
+    g = 10 ** (-1 / 20) / np.max(np.abs(y))
+    for name, x in (("present_clean.wav", s * g), (f"present_noisy_white{snr:g}dB.wav", y * g)):
+        sf.write(os.path.join(outdir, name), x.astype(np.float32), FS, subtype="PCM_16")
+        print(f"{outdir}/{name}: {len(x) / FS:.1f} s")
+
+
 def main():
+    if len(sys.argv) > 2 and sys.argv[1] == "--present":
+        present(sys.argv[2])
+        return
     out = sys.argv[1] if len(sys.argv) > 1 else "results/demo/demo_live_input.wav"
     s = speech_track(range(1, 9))
     white = rng.standard_normal(len(s))

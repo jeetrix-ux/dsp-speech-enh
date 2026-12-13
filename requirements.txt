@@ -1,0 +1,9 @@
+# Python 3.11+ (tested on 3.13.9). Install with:  pip install -r requirements.txt
+numpy==2.3.5
+scipy==1.17.0
+pandas==2.3.3
+matplotlib==3.10.8
+soundfile==0.13.1
+pystoi==0.4.1
+PyWavelets==1.10.0
+ziglang==0.16.0

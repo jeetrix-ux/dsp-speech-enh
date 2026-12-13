@@ -1,0 +1,201 @@
+% EC1311 mini-project: short report (4-5 pages). The long version is report.tex.
+% Build (from this folder): tectonic report_short.tex
+\documentclass[11pt,a4paper]{article}
+\usepackage[a4paper,margin=2cm,top=1.7cm,bottom=1.9cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{enumitem}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage[hidelinks]{hyperref}
+
+\input{../paper/tables/costmacros.tex}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlist{itemsep=1pt,topsep=2pt}
+\DeclareMathOperator{\sgn}{sgn}
+\definecolor{codebg}{HTML}{F6F6F4}
+\lstset{basicstyle=\ttfamily\scriptsize,backgroundcolor=\color{codebg},frame=single,
+  rulecolor=\color{black!25},columns=fullflexible,keepspaces=true,breaklines=true,
+  language=C,keywordstyle=\bfseries,commentstyle=\itshape\color{black!60},
+  morekeywords={restrict,inline},aboveskip=4pt,belowskip=4pt}
+\tikzset{blk/.style={draw,rounded corners=2pt,minimum height=8mm,align=center,font=\small,inner sep=3pt},
+         arr/.style={-{Stealth[length=2mm]},thick}}
+
+\begin{document}
+
+\begin{center}
+{\Large\bfseries Real-Time Speech Enhancement on the TMS320C6748 DSP}\\[3pt]
+{\large Hybrid Spectral Subtraction + Wavelet Denoising}\\[6pt]
+EC1311 DSP Laboratory Mini-Project Report \quad$\cdot$\quad Dept.\ of ECE, NIT Warangal\\[2pt]
+November 2026\\[4pt]
+Jeet Milishia (24ECB0B25) \qquad Manav Prajapati (24ECB0B34) \qquad Vamsi Krishna (24ECB0B62)
+\end{center}
+\vspace{-4pt}\rule{\linewidth}{0.5pt}
+
+\section{Aim}
+To build a speech enhancer that runs live on the TI LCDK6748 board: noisy speech enters through
+LINE IN, is cleaned frame by frame on the C6748 DSP, and leaves through LINE OUT. The algorithm is the
+hybrid spectral subtraction (SS) + discrete wavelet transform (DWT) method of Iqbal \emph{et al.}
+(IEEE Access, 2025) [1]. The paper only gives an offline MATLAB version that runs about
+$3\times$ slower than real time, so we turned it into a frame-by-frame algorithm, wrote it in C, and
+measured its speed, delay and quality on the board.
+
+\section{Method}
+The input is sampled at 8\,kHz and processed in frames of 256 samples (32\,ms), with a new frame every
+128 samples (16\,ms, one \emph{hop}). Each hop goes through the steps below.
+
+\begin{center}
+\begin{tikzpicture}[node distance=3.5mm]
+  \node[blk] (a) {Window\\+ FFT};
+  \node[blk,right=of a] (b) {Noise\\estimate};
+  \node[blk,right=of b] (c) {Spectral\\subtraction};
+  \node[blk,right=of c] (d) {Smoothing\\+ IFFT};
+  \node[blk,right=of d] (e) {Wavelet\\denoising};
+  \node[blk,right=of e] (f) {Overlap-\\add};
+  \draw[arr] (a)--(b); \draw[arr] (b)--(c); \draw[arr] (c)--(d); \draw[arr] (d)--(e); \draw[arr] (e)--(f);
+  \node[above=1mm of b,font=\scriptsize] {VAD + min.\ statistics};
+  \node[above=1mm of e,font=\scriptsize] {Sym10, 2 levels};
+\end{tikzpicture}
+\end{center}
+
+\textbf{Stage 1: spectral subtraction.} A voice activity detector marks frames whose energy is close
+to the noise energy as noise-only, and these update the noise spectrum $\hat N(k)$. Its minimum over
+the last 0.77\,s, $\hat N_{\min}(k)$, is subtracted from every frequency bin, with a small floor
+$\epsilon$:
+\[
+|\hat S(k)| = \max\big(|X(k)| - \alpha\,\hat N_{\min}(k),\ \epsilon\big),\qquad \alpha = 2 .
+\]
+The magnitudes are then averaged over three neighbouring frames to reduce musical noise, the noisy
+phase is reused, and an IFFT gives the time frame.
+
+\textbf{Stage 2: wavelet denoising.} The frame is split into three bands with a 2-level Sym10 DWT
+(0--1, 1--2 and 2--4\,kHz). The two upper (detail) bands are soft-thresholded,
+$\sgn(x)\max(|x|-\tau,0)$, with $\tau = 3.33\,\sigma$ and $\sigma = \text{median}|D|/0.6745$; then
+the inverse DWT and overlap-add give 128 output samples.
+
+\textbf{What we changed from the paper.} Checking every equation numerically, we found that:
+\begin{enumerate}[label=\arabic*.]
+\item the iterative refinement loop always adds exactly $\epsilon$, so it reduces to one addition;
+\item averaging \emph{complex} spectra between frames cuts every odd bin to $-1/3$ ($-9.5$\,dB), so we
+average magnitudes instead;
+\item the ``phase-aware'' wavelet threshold is just the ordinary soft threshold (DWT coefficients
+are real);
+\item the bilateral filter is cancelled by the residual step, so it and a second DWT/IDWT pair can be
+dropped.
+\end{enumerate}
+Changes 1, 3 and 4 give exactly the same output (to $10^{-14}$) with \CostSpeedup$\times$ fewer
+cycles. We also added an \textbf{SNR gate}: the wavelet stage runs only when the estimated input SNR is
+below 9\,dB, because it helps only at low SNR (Section~\ref{sec:results}).
+
+\section{Implementation}
+\begin{itemize}
+\item \textbf{Hardware:} TI LCDK6748, TMS320C6748 floating-point DSP at 456\,MHz, 256\,KB on-chip L2,
+AIC3106 codec. Input from the laptop's headphone jack into LINE IN, earphones on LINE OUT.
+\item \textbf{Software:} plain C (no DSP library), TI compiler at \texttt{-O3}, Code Composer Studio.
+The FFT, Sym10 DWT and codec driver are written by us.
+\item \textbf{Real-time structure:} the McASP raises one interrupt per sample. The interrupt fills one
+of two 128-sample buffers (ping-pong); when a buffer is full, the main loop calls
+\texttt{se\_process()} on it while the other buffer fills. The time budget per hop is
+$456\times10^6 \times 16\,\text{ms} = 7.30$\,M cycles.
+\item \textbf{Five modes}, switchable live: bypass, SS only, wavelet only, hybrid, SNR-gated hybrid.
+\item \textbf{Verification:} a Python reference of every equation; the C code matches it to
+$2.4\times10^{-6}$ on all 360 NOIZEUS files, and the board matches the PC build to $10^{-7}$.
+\item \textbf{Board problems fixed:} I2C writes lost (wait for stop bit), wrong codec framing (needs
+DSP mode, one 32-bit slot), \texttt{printf} halting the audio, and the CPU running at 24\,MHz because
+the PLL was never set (added the GEL file).
+\end{itemize}
+
+\section{Main C code}
+\textbf{Per-hop processing} (\texttt{c/se.c}): one call per 128 input samples.
+\lstinputlisting[linerange={437-441,443-448,451-460,463-480,482-483,485-485,488-492,494-494}]{../c/se.c}
+
+\textbf{Spectral subtraction} of one frame (core loop; noise update and minimum tracking above it):
+\lstinputlisting[linerange={199-205,224-225,227-227}]{../c/se.c}
+
+\textbf{Wavelet stage}: two-level DWT, threshold the detail bands, inverse DWT.
+\lstinputlisting[linerange={422-431}]{../c/se.c}
+\lstinputlisting[linerange={333-350}]{../c/se.c}
+
+\textbf{Main loop on the board} (\texttt{ccs/se\_live/main.c}): wait for a full buffer, process it,
+count cycles with the time-stamp counter.
+\lstinputlisting[linerange={50-50,55-58,60-66,68-68}]{../ccs/se_live/main.c}
+
+\section{Results}\label{sec:results}
+\textbf{Speed} (cycles per 16\,ms hop, measured on the board with the time-stamp counter):
+
+\begin{center}\small
+\begin{tabular}{lrr}\toprule
+Mode & Our code & Paper's equations as written\\\midrule
+Spectral subtraction only & 40.4\,k (0.55\,\%) & 96.4\,k (1.32\,\%)\\
+\textbf{Hybrid SS + DWT} & \textbf{64.5\,k (0.88\,\%)} & 427.4\,k (5.86\,\%)\\
+SNR-gated hybrid & 41.0\,k (0.56\,\%) & 97.0\,k (1.33\,\%)\\\bottomrule
+\end{tabular}
+\end{center}
+Code optimisation (faster DWT indexing, FFT loops, no divisions in per-bin loops) took the hybrid
+from \OptBaseCyc{} to \OptLastCyc{} cycles per hop (\OptSpeedup$\times$). The processor is idle more
+than 99\,\% of the time in every mode.
+
+\textbf{Delay and memory:}
+
+\begin{center}\small
+\begin{tabular}{lr@{\hspace{3em}}lr}\toprule
+Delay part & ms & Memory (on-chip L2) & KB\\\midrule
+Codec (ADC + DAC) & 5.25 & Code & \MemCodeKB\\
+Ping-pong buffering (2 hops) & 32.00 & Data & \MemDataKB\\
+Overlap-add + look-ahead & 32.00 & Stack + heap & \MemStackKB\\\midrule
+\textbf{Total, LINE IN to LINE OUT} & \textbf{\LatTotalMs} & \textbf{Total (of 256 KB)} & \textbf{\MemTotalKB}\\\bottomrule
+\end{tabular}
+\end{center}
+The delay was measured with a click test on the board. 69.25\,ms is within the 150\,ms that ITU-T
+G.114 allows for conversation.
+
+\textbf{Quality} on 300 held-out NOIZEUS files (babble, car and street noise at 0--15\,dB). PESQ
+predicts listening quality (1--4.5); STOI predicts intelligibility (0--1).
+
+\begin{center}\small
+\begin{tabular}{l cccc c cccc}\toprule
+ & \multicolumn{4}{c}{PESQ} & & \multicolumn{4}{c}{STOI}\\
+\cmidrule{2-5}\cmidrule{7-10}
+Input SNR & Noisy & SS & Hybrid & Gated & & Noisy & SS & Hybrid & Gated\\\midrule
+0\,dB  & 1.40 & 1.58 & 1.57 & 1.58 & & 0.651 & 0.661 & \textbf{0.667} & \textbf{0.667}\\
+5\,dB  & 1.58 & 1.87 & 1.86 & 1.87 & & 0.762 & 0.777 & 0.779 & 0.778\\
+10\,dB & 1.87 & 2.27 & 2.25 & 2.27 & & 0.865 & 0.873 & 0.871 & 0.873\\
+15\,dB & 2.24 & 2.68 & 2.62 & 2.67 & & 0.927 & 0.924 & 0.916 & 0.924\\\midrule
+\textbf{All} & 1.77 & \textbf{2.10} & 2.07 & \textbf{2.10} & & 0.801 & 0.809 & 0.808 & \textbf{0.810}\\\bottomrule
+\end{tabular}
+\end{center}
+
+\textbf{Live demo} (white noise, 10\,dB): PESQ 1.74 (noisy) $\rightarrow$ 2.34 (SS), 2.38 (hybrid),
+2.35 (gated). In a six-minute live session the board processed 22\,736 hops with no late hop; the
+worst hop used 0.97\,\% of the budget.
+
+\section{Conclusion}
+\begin{itemize}
+\item The hybrid SS--DWT enhancer runs live on the C6748 using only \CostHybPct\,\% of the CPU,
+\MemTotalKB\,KB of memory and with \LatTotalMs\,ms delay.
+\item Simplifying the paper's equations made it \CostSpeedup$\times$ cheaper with identical output.
+\item Almost all of the improvement comes from spectral subtraction (PESQ 1.77 $\rightarrow$ 2.10).
+The wavelet stage helps intelligibility slightly at 0\,dB but hurts at 15\,dB.
+\item Our SNR-gated hybrid keeps the low-SNR gain without the high-SNR loss, so it is the version we
+recommend.
+\end{itemize}
+
+\textbf{References.}
+{\small [1] Y.~Iqbal \emph{et al.}, ``A hybrid speech enhancement technique based on discrete wavelet
+transform and spectral subtraction,'' \emph{IEEE Access}, vol.~13, pp.~39765--39781, 2025.
+[2] Y.~Hu and P.~C.~Loizou, ``Subjective comparison and evaluation of speech enhancement
+algorithms,'' \emph{Speech Communication}, vol.~49, pp.~588--601, 2007 (NOIZEUS).
+[3] D.~L.~Donoho, ``De-noising by soft-thresholding,'' \emph{IEEE Trans.\ Inf.\ Theory}, vol.~41,
+no.~3, pp.~613--627, 1995.
+[4] R.~Martin, ``Noise power spectral density estimation based on optimal smoothing and minimum
+statistics,'' \emph{IEEE Trans.\ Speech Audio Process.}, vol.~9, no.~5, pp.~504--512, 2001.}
+
+\end{document}

@@ -10,9 +10,9 @@ Team: Jeet Milishia 24ECB0B25, Manav Prajapati 24ECB0B34, Vamsi Krishna 24ECB0B6
 - [x] P3 Live LINE IN -> enhancer -> LINE OUT, all modes real-time (after PLL fix), latency measured (28 Oct)
 - [x] P4a Paper: latency subsection + conclusion written, no TBD left (28 Oct)
 - [x] P4b Demo built and run 3x clean on the board (eval/demo_live.py, 28 Oct); 3 Nov: keys 1-5 pick one mode, X stop, footer = measured cycles from live_log; runbook docs/DEMO_RUNBOOK.md (CCS GUI + dashboard)
-- [ ] P4c Author block: names/roles/department/institution/emails   <- NEXT (user chose to keep placeholders for now)
+- [x] P4c Author block filled (names + rolls, ECE NIT Warangal, Jeet's email); F2 wording fixed to -1/3 (3 Nov)
 - [x] P4e Final presentation deck (17 slides, speaker notes): https://claude.ai/artifact/2Mt4mNuYeepBN6AYc9qVT6 (3 Nov)
-- [ ] P4d Demo rehearsal with the team + final paper read-through before ~4 Nov
+- [ ] P4d Demo rehearsal with the team + final paper read-through before ~4 Nov   <- NEXT
 
 ## Key facts and numbers
 - Anchor: Iqbal et al., IEEE Access 13 (2025) 39765, Sym10 L=2 (not db4/3).

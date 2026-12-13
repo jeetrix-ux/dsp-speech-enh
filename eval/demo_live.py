@@ -246,7 +246,12 @@ def main():
     ap.add_argument("--noise", choices=["white", "car"], default="white")
     ap.add_argument("--snr", type=float, default=10)
     ap.add_argument("--dir", default=os.path.join("results", "board", "live_1028"))
-    Demo(ap.parse_args()).root.mainloop()
+    ap.add_argument("--autoplay", action="store_true", help="start the full sequence without a key press")
+    args = ap.parse_args()
+    d = Demo(args)
+    if args.autoplay:
+        d.root.after(2000, lambda: d.start(range(len(MODES))))
+    d.root.mainloop()
 
 
 if __name__ == "__main__":

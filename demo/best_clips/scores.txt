@@ -1,0 +1,16 @@
+1_best_overall_sp21_car_15dB  (fs 8000 Hz, 3.5 s)
+  method    PESQ   STOI  segSNR  SI-SDR
+  noisy     2.65  0.940    3.69   14.36
+  ss        3.15  0.941    4.32   12.97
+  dwt       2.66  0.937    2.05   10.39
+  hybrid    3.16  0.938    3.30    9.59
+  gated     3.15  0.941    4.33   13.00
+
+2_most_improved_sp09_car_0dB  (fs 8000 Hz, 3.0 s)
+  method    PESQ   STOI  segSNR  SI-SDR
+  noisy     1.27  0.618   -4.08   -0.25
+  ss        1.43  0.638   -0.68    3.53
+  dwt       1.33  0.621   -3.76   -0.44
+  hybrid    1.48  0.664   -0.80    3.10
+  gated     1.48  0.664   -0.80    3.07
+

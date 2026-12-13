@@ -1,0 +1,789 @@
+% EC1311 DSP Lab mini-project report, medium length (target 10-15 pages).
+% Cover + acknowledgement + contents, then the report. Long version: report.tex; 4-page: report_short.tex.
+% Build (from this folder): tectonic report_lab.tex
+% Numbers: cost/latency/memory macros from ../paper/tables/costmacros.tex (board logs);
+% quality figures are the held-out NOIZEUS results (results/*.csv) used in the paper.
+\documentclass[11pt,a4paper]{article}
+\usepackage[a4paper,margin=2.1cm,top=2.0cm,bottom=2.1cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs,tabularx,array,multirow}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage[font=small,labelfont=bf]{caption}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{float}
+\usepackage[hidelinks]{hyperref}
+
+\input{../paper/tables/costmacros.tex}
+
+\linespread{1.06}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlist{itemsep=2pt,topsep=3pt}
+\graphicspath{{../paper/}}
+\titleformat{\section}{\normalfont\Large\bfseries}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalfont\large\bfseries}{\thesubsection}{0.6em}{}
+\titlespacing*{\section}{0pt}{14pt}{6pt}
+\titlespacing*{\subsection}{0pt}{10pt}{4pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Real-Time Speech Enhancement on the C6748}
+\fancyhead[R]{\small EC1311 DSP Laboratory}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+\DeclareMathOperator{\sgn}{sgn}
+\DeclareMathOperator{\median}{median}
+\DeclareMathOperator{\soft}{soft}
+\DeclareMathOperator{\IDWT}{IDWT}
+\newcommand{\Nmin}{\hat N_{\min}}
+
+\definecolor{cNoisy}{HTML}{8C8C8C}
+\definecolor{cSS}{HTML}{2A6FB0}
+\definecolor{cHyb}{HTML}{D9822B}
+\definecolor{cGate}{HTML}{2E9A5B}
+\definecolor{cLit}{HTML}{B5443B}
+\definecolor{codebg}{HTML}{F6F6F4}
+
+\lstset{basicstyle=\ttfamily\scriptsize,backgroundcolor=\color{codebg},frame=single,
+  rulecolor=\color{black!25},columns=fullflexible,keepspaces=true,breaklines=true,
+  language=C,keywordstyle=\bfseries,commentstyle=\itshape\color{black!60},
+  morekeywords={restrict,inline},aboveskip=4pt,belowskip=4pt}
+
+\newcommand{\keybox}[1]{\par\smallskip\noindent\fcolorbox{black!45}{black!4}{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule}{#1}}\par\smallskip}
+
+\tikzset{
+  blk/.style={draw,rounded corners=2pt,minimum height=10mm,minimum width=20mm,align=center,
+              font=\small,inner sep=4pt,fill=white},
+  hblk/.style={blk,fill=cSS!10},
+  wblk/.style={blk,fill=cHyb!12},
+  gblk/.style={blk,fill=cGate!12},
+  arr/.style={-{Stealth[length=2.4mm]},thick},
+  lab/.style={font=\scriptsize,midway,above}}
+
+\begin{document}
+
+%=============================================================================== cover page
+\begin{titlepage}
+\centering
+\vspace*{0.3cm}
+{\Large\scshape National Institute of Technology Warangal}\\[5pt]
+{\large Department of Electronics and Communication Engineering}\\[1.8cm]
+{\large EC1311 Digital Signal Processing Laboratory}\\[6pt]
+{\large\scshape Mini-Project Report}\\[1.5cm]
+\rule{\linewidth}{0.9pt}\\[12pt]
+{\LARGE\bfseries Real-Time Speech Enhancement\\[8pt] on the TMS320C6748 DSP}\\[12pt]
+{\Large Hybrid Spectral Subtraction and Wavelet Denoising}\\[10pt]
+\rule{\linewidth}{0.9pt}\\[1.6cm]
+
+\begin{tikzpicture}[node distance=6mm]
+  \node[blk] (a) {LINE IN\\noisy speech};
+  \node[blk,right=of a,fill=black!6] (b) {TMS320C6748\\SS + DWT};
+  \node[blk,right=of b] (c) {LINE OUT\\enhanced speech};
+  \draw[arr] (a)--(b); \draw[arr] (b)--(c);
+\end{tikzpicture}\\[2cm]
+
+{\large\itshape Submitted by}\\[10pt]
+\setlength{\tabcolsep}{16pt}
+{\large
+\begin{tabular}{ll}
+Jeet Milishia & 24ECB0B25\\
+Manav Prajapati & 24ECB0B34\\
+Vamsi Krishna & 24ECB0B62
+\end{tabular}}\\[\fill]
+
+{\large November 2026}
+\end{titlepage}
+
+%=============================================================================== acknowledgement
+\thispagestyle{plain}
+\section*{Acknowledgement}
+We express our sincere gratitude to \textbf{Prof.\ Sridhar K V}, Department of Electronics and
+Communication Engineering, NIT Warangal, for his guidance throughout this mini-project in the EC1311
+Digital Signal Processing Laboratory, and for his valuable feedback during the review and the final
+demonstration. We also thank the laboratory staff
+for giving us access to the TI LCDK6748 boards and Code Composer Studio, and for their help whenever
+the hardware gave trouble. The lab experiments on overlap-add block processing, the FFT and FIR
+filtering formed the base on which this project was built. Finally, we thank our classmates and our
+families for their support and patience throughout the work.
+
+\vspace{0.8cm}
+\hfill Jeet Milishia \quad Manav Prajapati \quad Vamsi Krishna
+
+%=============================================================================== abstract
+\vspace{1.6cm}
+\noindent\rule{\linewidth}{0.4pt}
+\section*{Abstract}
+Background noise lowers the quality and intelligibility of speech in phones, hearing aids and voice
+interfaces. This project builds a single-microphone speech enhancer that runs live on the TI
+LCDK6748 board: noisy speech enters through LINE IN, is cleaned frame by frame on the TMS320C6748
+floating-point DSP, and leaves through LINE OUT.
+
+The algorithm is the hybrid spectral subtraction (SS) and discrete wavelet transform (DWT) method of
+Iqbal \emph{et al.}\ (IEEE Access, 2025)~[1], which the authors ran only offline in MATLAB, about three
+times slower than real time. We rewrote it as a causal, frame-based algorithm (256-sample frames,
+128-sample hop at 8\,kHz) and checked every published equation numerically. Three steps reduce to
+exact closed forms and one step (averaging complex spectra) had to be corrected. The enhancer is
+built from separate modules (codec driver, ping-pong buffering, FFT, noise estimation and
+subtraction, smoothing, wavelet denoising, SNR gate and overlap-add), all written in plain C with no
+DSP library.
+
+On the board the hybrid needs \CostHybCyc{} cycles per 16\,ms hop, only \CostHybPct\,\% of the CPU at
+456\,MHz, uses \MemTotalKB\,KB of on-chip memory, and has a measured input-to-output delay of
+\LatTotalMs\,ms. The simplifications make it \CostSpeedup{} times cheaper than the paper's equations
+with identical output. On 300 held-out NOIZEUS files, PESQ rises from 1.77 to 2.10. The wavelet stage
+helps only at low SNR, so we added an SNR gate that runs it only when the input SNR is below 9\,dB;
+this gated hybrid is the version we recommend.
+
+\medskip
+\textbf{Keywords:} speech enhancement, spectral subtraction, discrete wavelet transform, real-time
+DSP, TMS320C6748, LCDK, PESQ, STOI.
+
+\clearpage
+
+%=============================================================================== 1
+\section{Introduction}
+
+\subsection{Aim}
+To design, implement and test a real-time speech enhancer on the TI LCDK6748 board that removes
+background noise from speech, using the hybrid spectral subtraction + wavelet denoising method of [1],
+and to measure its speed, delay, memory and output quality.
+
+\subsection{Motivation}
+When one microphone picks up speech in a noisy place, the noise has to be removed in software.
+Phones, hearing aids and voice assistants all need this, and they need it \emph{live}: the
+enhancer can use only past samples, must keep the delay short, and must fit a small processor.
+Two classical methods are common:
+\begin{itemize}
+\item \textbf{Spectral subtraction} estimates the noise spectrum and subtracts it. It is cheap, but
+leaves ``musical noise'', short random tones.
+\item \textbf{Wavelet thresholding} removes small wavelet coefficients, which are mostly noise, but
+it can also remove quiet speech.
+\end{itemize}
+Iqbal \emph{et al.}~[1] run the two in series. Their version works on whole recordings in MATLAB
+and is about $7.83\,\text{s}/2.49\,\text{s}\approx 3.1\times$ slower than real time. It gives no
+embedded implementation, cycle count or delay. This project fills that gap.
+
+\subsection{Objectives}
+\begin{enumerate}[label=\textbf{O\arabic*.},leftmargin=2.6em]
+\item Turn the offline method into a causal, frame-by-frame algorithm.
+\item Write it in C and run it live on the C6748: LINE IN $\rightarrow$ DSP $\rightarrow$ LINE OUT.
+\item Measure the cost on the board: cycles per frame, delay and memory.
+\item Measure the output quality (PESQ and STOI) on a standard noisy-speech test set.
+\end{enumerate}
+
+The project builds on the lab experiments on overlap-add block processing, the FFT and IFFT, and
+FIR filtering (one DWT level is a pair of FIR filters followed by downsampling by two).
+
+%=============================================================================== 2
+\section{Theory}
+
+\subsection{Signal model}
+The microphone signal is clean speech $s(n)$ plus additive noise $d(n)$ that is uncorrelated with it:
+\begin{equation}
+y(n)=s(n)+d(n).
+\end{equation}
+Only $y(n)$ is available, so the noise must be estimated from the signal itself, mainly from the
+pauses between words.
+
+\subsection{Framing and the short-time Fourier transform}
+Speech is roughly stationary over 20--40\,ms, so the signal is processed in short overlapping frames.
+Frame $m$ has $N=256$ samples (32\,ms at $f_s=8$\,kHz) and starts every $M=128$ samples
+(16\,ms, one \emph{hop}). Each frame is windowed and transformed:
+\begin{equation}
+X_m(k)=\sum_{n=0}^{N-1}y(mM+n)\,w(n)\,e^{-j2\pi kn/N}=|X_m(k)|\,e^{j\phi_m(k)}.
+\end{equation}
+For a real signal only bins $k=0,\dots,N/2$ are needed: 129 bins, spaced $f_s/N=31.25$\,Hz apart.
+We use the square-root Hann window $w(n)=\sin(\pi n/N)$ for both analysis and synthesis. With
+50\,\% overlap the two windows covering any sample add to one,
+\begin{equation}
+w^2(n)+w^2(n+M)=\sin^2\frac{\pi n}{N}+\cos^2\frac{\pi n}{N}=1,\label{eq:pr}
+\end{equation}
+so an unmodified frame is rebuilt exactly by overlap-add (\emph{perfect reconstruction}).
+
+\subsection{Spectral subtraction}
+\paragraph{Voice activity detection (VAD).} A frame is taken as noise-only when its energy is close
+to the noise energy:
+\begin{equation}
+E_m=\sum_k|X_m(k)|^2\ \le\ \kappa\sum_k\hat N^2(k),\qquad \kappa=3\ (4.8\ \text{dB}).\label{eq:vad}
+\end{equation}
+
+\paragraph{Noise estimate.} On noise-only frames the noise magnitude is updated by a recursive
+average ($\lambda=0.9$, a time constant of 10 frames $=160$\,ms):
+\begin{equation}
+\hat N_m(k)=\lambda\,\hat N_{m-1}(k)+(1-\lambda)\,|X_m(k)|.\label{eq:noise}
+\end{equation}
+
+\paragraph{Minimum statistics.} Speech comes and goes, but noise is always present, so the noise
+floor is the minimum of $\hat N$ over a sliding window of $4\times12$ frames (0.77\,s)~[4]:
+\begin{equation}
+\Nmin(k)=\min_{\text{last 48 frames}}\hat N_j(k).\label{eq:min}
+\end{equation}
+
+\paragraph{Over-subtraction with a spectral floor.} The floor is subtracted from every bin, scaled by
+an over-subtraction factor $\alpha=2$, and no bin may go below a small floor $\epsilon(k)$:
+\begin{equation}
+|\hat S_m(k)|=\max\big(|X_m(k)|-\alpha\,\Nmin(k),\ \epsilon(k)\big),\qquad \epsilon(k)=0.05\,\Nmin(k).
+\end{equation}
+Subtracting more than the estimate ($\alpha>1$) and keeping a floor both reduce musical noise.
+
+\paragraph{Smoothing and reconstruction.} The magnitudes are averaged over three neighbouring frames,
+the noisy phase is reused, and the frame is returned to the time domain with an IFFT:
+\begin{equation}
+\hat S_{\mathrm{sm},m}(k)=\Big(\tfrac13\sum_{w=-1}^{1}|\hat S_{m+w}(k)|\Big)e^{j\phi_m(k)},\qquad
+\hat s_m(n)=\mathrm{IFFT}\{\hat S_{\mathrm{sm},m}\}(n).\label{eq:smooth}
+\end{equation}
+
+\subsection{Discrete wavelet transform and thresholding}
+One DWT level splits a signal into a low band (approximation $A$) and a high band (detail $D$) with
+a low-pass filter $h$ and a high-pass filter $g$, each followed by downsampling by two:
+\begin{equation}
+A_{l+1}[k]=\sum_m h[m]\,A_l[2k-m],\qquad D_{l+1}[k]=\sum_m g[m]\,A_l[2k-m],\qquad A_0=x.
+\end{equation}
+We use the Sym10 wavelet (20-tap filters) to $L=2$ levels, as in [1]. For a 256-sample frame at
+8\,kHz this gives the three bands of Table~\ref{tab:bands}, and Fig.~\ref{fig:dwt} shows the filter
+bank.
+
+\begin{table}[H]\centering
+\caption{Wavelet bands of one 256-sample frame at 8\,kHz}\label{tab:bands}
+\begin{tabular}{lccl}\toprule
+Band & Coefficients & Frequency range & Content\\\midrule
+$D_1$ & 128 & 2--4\,kHz & fricatives, most broadband noise\\
+$D_2$ & 64 & 1--2\,kHz & upper formants\\
+$A_2$ & 64 & 0--1\,kHz & pitch, first formant (passed unchanged)\\\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[x=1cm,y=1cm,
+  f/.style={draw,minimum width=9mm,minimum height=7mm,font=\small,fill=white},
+  d/.style={draw,circle,inner sep=0.5pt,minimum size=7mm,font=\small,fill=white},
+  t/.style={draw,minimum width=13mm,minimum height=7mm,font=\small,fill=cHyb!15,align=center}]
+  % analysis level 1
+  \node (x) at (0,0) {$x(n)$};
+  \coordinate (s1) at (0.9,0);
+  \node[f] (g1) at (1.9,-1.1) {$g$};  \node[d] (dg1) at (3.1,-1.1) {$\downarrow2$};
+  \node[f] (h1) at (1.9, 1.1) {$h$};  \node[d] (dh1) at (3.1, 1.1) {$\downarrow2$};
+  \draw[thick] (x) -- (s1); \draw[arr] (s1) |- (g1); \draw[arr] (s1) |- (h1);
+  \draw[arr] (g1) -- (dg1); \draw[arr] (h1) -- (dh1);
+  % level 2
+  \coordinate (s2) at (3.9,1.1);
+  \node[f] (g2) at (4.8,0.25) {$g$}; \node[d] (dg2) at (6.0,0.25) {$\downarrow2$};
+  \node[f] (h2) at (4.8,1.95) {$h$}; \node[d] (dh2) at (6.0,1.95) {$\downarrow2$};
+  \draw[thick] (dh1) -- (s2); \draw[arr] (s2) |- (g2); \draw[arr] (s2) |- (h2);
+  \draw[arr] (g2) -- (dg2); \draw[arr] (h2) -- (dh2);
+  % thresholds
+  \node[t] (t1) at (9.0,-1.1) {soft\\threshold};
+  \node[t] (t2) at (9.0, 0.25) {soft\\threshold};
+  \node[draw,minimum width=13mm,minimum height=7mm,font=\small,fill=black!5,align=center] (p) at (9.0,1.95) {pass\\[-2pt]\scriptsize unchanged};
+  \draw[arr] (dg1) -- node[above,font=\scriptsize]{$D_1$\ 2--4\,kHz} (t1);
+  \draw[arr] (dg2) -- node[above,font=\scriptsize]{$D_2$\ 1--2\,kHz} (t2);
+  \draw[arr] (dh2) -- node[above,font=\scriptsize]{$A_2$\ 0--1\,kHz} (p);
+  % synthesis
+  \node[blk,minimum height=40mm,minimum width=16mm,fill=cHyb!6] (idwt) at (11.4,0.42) {Inverse\\DWT\\(IDWT)};
+  \draw[arr] (t1) -- (t1-|idwt.west); \draw[arr] (t2) -- (t2-|idwt.west); \draw[arr] (p) -- (p-|idwt.west);
+  \node (out) at (13.3,0.42) {$\hat s(n)$};
+  \node[font=\scriptsize,black!60] at (3.4,2.75) {analysis (DWT)};
+  \node[font=\scriptsize,black!60] at (11.4,2.75) {synthesis};
+  \draw[arr] (idwt) -- (out);
+\end{tikzpicture}
+\caption{Two-level DWT filter bank of the wavelet stage. $h$ = low-pass, $g$ = high-pass Sym10
+filters (20 taps), $\downarrow2$ = keep every second sample. Only the detail bands are thresholded.}
+\label{fig:dwt}
+\end{figure}
+
+\paragraph{Noise level and threshold.} In each detail band the noise standard deviation is estimated
+from the median absolute coefficient, and the universal threshold of Donoho~[3] is applied:
+\begin{equation}
+\sigma_l=\frac{\median|D_{l,k}|}{0.6745},\qquad
+\tau_l=\sigma_l\sqrt{2\ln N}=\sigma_l\sqrt{2\ln256}=3.33\,\sigma_l .\label{eq:tau}
+\end{equation}
+The constant 0.6745 is the median of $|z|$ for a unit Gaussian $z$, so a few large speech
+coefficients barely move $\sigma_l$.
+
+\paragraph{Soft threshold.} Coefficients smaller than the threshold are set to zero and the rest are
+shrunk towards zero:
+\begin{equation}
+\soft(x,\tau)=\sgn(x)\,\max\big(|x|-\tau,\ 0\big).\label{eq:soft}
+\end{equation}
+
+%=============================================================================== 3
+\section{System Design}
+
+\subsection{Overall block diagram}
+Fig.~\ref{fig:system} shows the complete enhancer. Stage~1 (spectral subtraction) lowers the noise
+floor in the frequency domain; Stage~2 (wavelet denoising) cleans the remaining noise in the time
+domain. An SNR gate (our addition, Section~\ref{sec:gate}) decides whether Stage~2 runs.
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[x=1cm,y=1cm,bb/.style={blk,text width=22mm,minimum height=11mm}]
+  % noise-estimation branch (top row)
+  \node[bb,fill=cSS!10] (vad)  at (8.8, 2.2) {VAD\\(frame energy)};
+  \node[bb,fill=cSS!10,text width=27mm] (nest) at (12.3,2.2) {Noise estimate +\\min.\ statistics};
+  % main row: analysis and subtraction
+  \node (in) at (-0.2,0) {$y(n)$};
+  \node[bb,fill=cSS!10] (win) at (2.0,0)  {Frame +\\$\sqrt{\text{Hann}}$ window};
+  \node[bb,fill=cSS!10] (fft) at (5.4,0)  {256-point\\FFT};
+  \node[bb,fill=cSS!10] (mag) at (8.8,0)  {Magnitude\\$|X_m(k)|$, phase};
+  \node[bb,fill=cSS!10] (sub) at (12.3,0) {Over-subtraction\\with floor};
+  % second row (right to left): smoothing, IFFT, gate, wavelet
+  \node[bb,fill=cSS!10]  (sm)   at (12.3,-2.6) {3-frame\\magnitude smoothing};
+  \node[bb,fill=cSS!10]  (ifft) at (8.8,-2.6)  {IFFT\\(noisy phase)};
+  \node[bb,fill=cGate!15](gate) at (5.4,-2.6)  {SNR gate:\\$\widehat{\mathrm{SNR}}<9$\,dB?};
+  \node[bb,fill=cHyb!15] (dwt)  at (2.0,-2.6)  {Wavelet stage\\(Fig.~\ref{fig:dwt})};
+  % output row
+  \node[bb,fill=cSS!10]  (ola)  at (2.0,-5.0)  {Synthesis window\\+ overlap-add};
+  \node[align=center] (out) at (-0.6,-5.0) {$\hat s(n)$\\[-1pt]\scriptsize 128 out};
+  % arrows
+  \draw[arr] (in) -- (win);
+  \draw[arr] (win) -- (fft);
+  \draw[arr] (fft) -- (mag);
+  \draw[arr] (mag) -- (sub);
+  \draw[arr] (mag) -- (vad);
+  \draw[arr] (vad) -- (nest);
+  \draw[arr] (nest) -- node[right,font=\scriptsize]{$\Nmin(k)$} (sub);
+  \draw[arr] (sub) -- node[right,font=\scriptsize]{$|\hat S_m(k)|$} (sm);
+  \draw[arr] (sm) -- (ifft);
+  \draw[arr] (ifft) -- (gate);
+  \draw[arr] (gate) -- node[above,font=\scriptsize]{yes} (dwt);
+  \draw[arr] (dwt) -- (ola);
+  \draw[arr,dashed] (gate.south) |- node[pos=0.3,right,font=\scriptsize]{no: skip wavelet stage} (ola.east);
+  \draw[arr] (ola.west) -- (out.east);
+  \node[font=\scriptsize,anchor=west,align=left] at (-0.6,1.3) {128 new samples\\every 16\,ms};
+\end{tikzpicture}
+\caption{Block diagram of the hybrid SS--DWT enhancer, run once for every hop of 128 samples.
+Blue: Stage~1, spectral subtraction (frequency domain). Orange: Stage~2, wavelet denoising (time
+domain). Green: SNR gate (our addition).}
+\label{fig:system}
+\end{figure}
+
+\subsection{From offline to real time}
+The method of [1] uses whole recordings. A live system cannot see the future, so every
+whole-file step was replaced by a streaming one:
+\begin{itemize}
+\item a fixed VAD threshold $\rightarrow$ a threshold that follows the noise estimate (Eq.~\ref{eq:vad});
+\item the average over all noise frames $\rightarrow$ a recursive average (Eq.~\ref{eq:noise});
+\item a minimum that can only fall $\rightarrow$ a sliding-window minimum over 0.77\,s, which can rise
+again when the noise gets louder (Eq.~\ref{eq:min});
+\item thresholds over a whole file $\rightarrow$ thresholds per 256-sample frame (Eq.~\ref{eq:tau}).
+\end{itemize}
+
+\subsection{Simplifications of the published equations}
+Before writing any DSP code we implemented every equation of [1] in Python and checked it on real
+speech. Four of them could be simplified or had to be corrected:
+
+\paragraph{1. The refinement loop is one addition.} After subtraction, the residual is in phase
+with $X$ and $|R|=|X|-|X_{\text{pre}}|\le\alpha\Nmin$. Each iteration subtracts a larger amount
+$\alpha_t\Nmin$ ($\alpha_t>\alpha$), so the result is always below the floor and only $\epsilon$ is
+added. $K_{\text{it}}=2$ iterations therefore reduce exactly to
+\begin{equation}
+|X_{\text{final}}(k)|=\max\big(|X(k)|-\alpha\Nmin(k),\ \epsilon(k)\big)+K_{\text{it}}\,\epsilon(k).\label{eq:f1}
+\end{equation}
+
+\paragraph{2. Averaging complex spectra damages odd bins.} With 50\,\% overlap, shifting a frame by
+$M=N/2$ multiplies bin $k$ by $e^{j\pi k}=(-1)^k$. Averaging three complex frames then gives
+\begin{equation}
+\frac{X_{i-1}+X_i+X_{i+1}}{3}=
+\begin{cases} X_i(k), & k\ \text{even}\\ -\tfrac13X_i(k), & k\ \text{odd}\end{cases}
+\end{equation}
+so every odd bin is cut by $20\log_{10}3=9.5$\,dB. We average magnitudes instead (Eq.~\ref{eq:smooth}). This
+raised PESQ from 1.77 to 1.92 on the tuning set.
+
+\paragraph{3. The ``phase-aware'' threshold is the ordinary soft threshold.} DWT coefficients of a
+real signal are real, so their phase is $0$ or $\pi$ and $e^{j\angle D}=\sgn(D)$. The paper's
+magnitude/phase thresholding is exactly $\soft(D,T)$ (Eq.~\ref{eq:soft}); no $\tan^{-1}$, $\sin$ or $\cos$ is
+needed.
+
+\paragraph{4. The bilateral filter cancels out.} The DWT is orthogonal and linear, so the paper's
+``residual fusion'' step adds back exactly what the bilateral filter removed from the approximation
+band. The whole wavelet stage reduces to one DWT/IDWT pair:
+\begin{equation}
+\hat s=\IDWT\Big(A_2,\ \hat D_l+\soft\big(D_l-\hat D_l,\ \tau_l\big)\Big),\qquad l=1,2.\label{eq:dwt1}
+\end{equation}
+
+\keybox{\textbf{Effect.} Simplifications 1, 3 and 4 give the same output as the literal equations
+(difference below $10^{-14}$), but the hybrid becomes \CostSpeedup{} times cheaper on the board:
+\CostHybCyc{} instead of \CostLitCyc{} cycles per hop.}
+
+\subsection{SNR-gated hybrid (our extension)}\label{sec:gate}
+Tests showed that the wavelet stage helps at 0\,dB SNR but hurts at 15\,dB. So we run it only while
+a running estimate of the input SNR is low. With $\lambda_g=0.99$ (1.6\,s time constant):
+\begin{gather}
+\bar E_m=\lambda_g\bar E_{m-1}+(1-\lambda_g)E_m,\qquad
+\bar E_{n,m}=\lambda_g\bar E_{n,m-1}+(1-\lambda_g)\textstyle\sum_k\hat N^2(k),\\
+\widehat{\mathrm{SNR}}_m=10\log_{10}\frac{\bar E_m-\bar E_{n,m}}{\bar E_{n,m}}<9\ \text{dB}
+\iff \bar E_m-\bar E_{n,m}<7.94\,\bar E_{n,m}.\label{eq:gate}
+\end{gather}
+The right-hand form needs no logarithm or division on the DSP.
+
+\subsection{Parameters}
+\begin{table}[H]\centering
+\caption{Parameters of the enhancer}\label{tab:params}
+\small
+\begin{tabularx}{\linewidth}{>{\raggedright}p{5cm}l>{\raggedright\arraybackslash}X}\toprule
+Parameter & Value & Reason\\\midrule
+Sampling rate $f_s$ & 8\,kHz & telephone band, 0--4\,kHz\\
+Frame length $N$, hop $M$ & 256 (32\,ms), 128 (16\,ms) & 50\,\% overlap\\
+Window & $\sqrt{\text{Hann}}$ (analysis + synthesis) & perfect reconstruction (Eq.~\ref{eq:pr})\\
+VAD factor $\kappa$, noise update $\lambda$ & 3, 0.9 & tuned\\
+Min.-statistics window & $4\times12$ frames (0.77\,s) & Martin [4]\\
+Over-subtraction $\alpha$, floor $\epsilon$ & 2.0, $0.05\,\Nmin$ & not given in [1]; tuned\\
+Smoothing & 3 frames ($W=1$) & as in [1]\\
+Wavelet, levels & Sym10 (20 taps), $L=2$ & best wavelet in [1]\\
+Gate threshold & 9\,dB, $\lambda_g=0.99$ & ours; tuned\\
+Arithmetic & 32-bit float & C674x has hardware floating point\\\bottomrule
+\end{tabularx}
+\end{table}
+All tuning used NOIZEUS sentences sp01--sp05 only; sp06--sp30 are kept for testing.
+
+%=============================================================================== 4
+\section{Modules}\label{sec:modules}
+The software is split into modules with one job each, and Fig.~\ref{fig:modules} shows how they
+connect. The driver modules (\texttt{lcdk\_audio.c}, \texttt{main.c}) run on the board only; the
+enhancer modules (\texttt{se.c}) are portable C that build both on the board and on a PC; the host
+tools (Python reference model and evaluation scripts) run on the laptop.
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[x=1cm,y=1cm,mb/.style={blk,text width=24mm,minimum height=11mm,font=\footnotesize}]
+  % driver layer (board only), flows right to left: M1 -> M2 -> M3
+  \node[mb,fill=black!6] (m3) at (0,3.2)   {\textbf{M3} Main loop\\+ mode control};
+  \node[mb,fill=black!6] (m2) at (4.1,3.2) {\textbf{M2} McASP ISR\\+ ping-pong buffers};
+  \node[mb,fill=black!6] (m1) at (8.2,3.2) {\textbf{M1} Codec\\+ I2C set-up};
+  \node[mb,fill=white,text width=27mm] (h) at (12.6,3.2) {\textbf{M11} Host tools\\(PC, Python)};
+  \draw[arr] (m1) -- node[above,font=\scriptsize]{configure} (m2);
+  \draw[arr] (m2) -- node[above,font=\scriptsize]{full buffer} (m3);
+  \draw[arr,dashed] (h) -- node[above,font=\scriptsize]{JTAG} (m1);
+  % enhancer layer: one call of se_process() per hop
+  \node[mb,fill=cSS!10]  (m4)  at (0,0)     {\textbf{M4} Framing\\+ window};
+  \node[mb,fill=cSS!10]  (m5)  at (3.6,0)   {\textbf{M5} FFT / IFFT};
+  \node[mb,fill=cSS!10]  (m6)  at (7.2,0)   {\textbf{M6} Noise estimate\\+ subtraction};
+  \node[mb,fill=cSS!10]  (m7)  at (10.8,0)  {\textbf{M7} Magnitude\\smoothing + IFFT};
+  \node[mb,fill=cGate!15](m8)  at (10.8,-2.2){\textbf{M8} SNR gate};
+  \node[mb,fill=cHyb!15] (m9)  at (7.2,-2.2) {\textbf{M9} Wavelet\\denoising};
+  \node[mb,fill=cSS!10]  (m10) at (3.6,-2.2) {\textbf{M10} Synthesis\\+ overlap-add};
+  \draw[arr] (m4) -- (m5); \draw[arr] (m5) -- (m6); \draw[arr] (m6) -- (m7);
+  \draw[arr] (m7) -- (m8);
+  \draw[arr] (m8) -- node[above,font=\scriptsize]{on} (m9);
+  \draw[arr] (m9) -- (m10);
+  \draw[arr,dashed] (m8.south) -- ++(0,-0.75) -| node[pos=0.25,below,font=\scriptsize]{off: skip M9} (m10.south);
+  % interface between the layers
+  \draw[arr] (m3) -- node[right,font=\scriptsize]{\texttt{se\_process()}: 128 samples in} (m4);
+  \draw[arr] (m10.west) -- (-2.0,-2.2) -- node[midway,sloped,above,font=\scriptsize]{128 samples out} (-2.0,3.2) -- (m3.west);
+  \begin{scope}[on background layer]
+    \node[draw=black!40,dashed,rounded corners,inner sep=2.5mm,fit=(m3)(m1),
+      label={[font=\scriptsize\bfseries]above:Driver layer, board only (\texttt{lcdk\_audio.c}, \texttt{main.c})}] {};
+    \node[draw=cSS!60,dashed,rounded corners,inner sep=2.5mm,fit=(m4)(m7)(m10)(m8),minimum height=46mm,yshift=-1.5mm] {};
+  \end{scope}
+  \node[font=\scriptsize\bfseries,text=cSS,align=center] at (0,-3.05) {Enhancer layer\\portable C (\texttt{se.c})};
+\end{tikzpicture}
+\caption{Software modules and how data moves between them. M4--M10 together form one call of
+\texttt{se\_process()} per 16\,ms hop.}\label{fig:modules}
+\end{figure}
+
+The enhancer modules are used through three calls in \texttt{se.h}: \texttt{se\_default\_params()}
+fills the parameters of Table~\ref{tab:params}, \texttt{se\_init()} clears the state and selects one
+of the five modes, and \texttt{se\_process()} takes 128 input samples and returns 128 output samples.
+The listings below are taken directly from the project source. (Comments of the form
+``eq.~(n)'' refer to the equation numbers of the paper [1].)
+
+\subsection{M2: Interrupt routine and ping-pong buffers}
+One interrupt per sample (every 125\,\textmu s). It converts the 16-bit codec sample to a float,
+stores it, writes one output sample, and hands a full 128-sample buffer to the main loop.
+\lstinputlisting[linerange={388-393,395-397,410-410,413-415,417-424}]{../ccs/se_live/lcdk_audio.c}
+
+\subsection{M3: Main loop}
+Waits for a full buffer, switches mode if requested, runs the enhancer on the buffer and measures
+the cycles with the time-stamp counter (\texttt{TSCL}).
+\lstinputlisting[linerange={50-50,55-58,60-66,68-68}]{../ccs/se_live/main.c}
+
+\subsection{M4--M5: Framing, window and FFT}
+The new 128 samples are shifted into the 256-sample frame, multiplied by the $\sqrt{\text{Hann}}$
+window, transformed by the FFT, and the magnitude of each bin is taken (Eq.~\ref{eq:pr} and
+Eq.~2).
+\lstinputlisting[linerange={443-448}]{../c/se.c}
+\texttt{se\_fft()} is our own radix-2 decimation-in-time FFT with a tabulated bit reversal and
+precomputed twiddle factors; the same routine gives the inverse FFT (sine sign flipped, $1/N$ scale).
+
+\subsection{M6: Noise estimation and spectral subtraction}
+Frame energy and VAD (Eq.~\ref{eq:vad}), recursive noise update on noise frames
+(Eq.~\ref{eq:noise}), sliding-window minimum over four sub-windows (Eq.~\ref{eq:min}), and the
+over-subtraction with a floor in closed form (Eq.~\ref{eq:f1}).
+\lstinputlisting[linerange={151-160,175-205,224-225,227-228}]{../c/se.c}
+
+\subsection{M8: SNR gate}
+Runs inside \texttt{ss\_frame} before the noise update. The comparison is done in the linear domain
+(Eq.~\ref{eq:gate}), so no logarithm is needed for each frame.
+\lstinputlisting[linerange={161-174}]{../c/se.c}
+
+\subsection{M7: Magnitude smoothing and IFFT}
+The magnitudes of three neighbouring frames are averaged, the phase of the middle frame is kept
+(Eq.~\ref{eq:smooth}), the conjugate-symmetric upper half is filled in and the inverse FFT is taken.
+\lstinputlisting[linerange={463-480}]{../c/se.c}
+
+\subsection{M9: Wavelet denoising}
+One analysis level of the DWT (Eq.~9): the periodically extended input is filtered by the Sym10
+low-pass and high-pass filters and downsampled by two.
+\lstinputlisting[linerange={258-271}]{../c/se.c}
+Noise level from the median (Eq.~\ref{eq:tau}), the soft threshold (Eq.~\ref{eq:soft}), and the
+shrinkage of one detail band in its simplified one-pair form (Eq.~\ref{eq:dwt1}):
+\lstinputlisting[linerange={324-329,333-350}]{../c/se.c}
+The complete wavelet stage: two DWT levels, threshold the two detail bands, and two inverse levels.
+The approximation band $A_2$ passes unchanged. In \texttt{se\_process} the stage runs only in the
+wavelet and hybrid modes, or in gated mode when the gate (M8) is on:
+\lstinputlisting[linerange={422-431}]{../c/se.c}
+\lstinputlisting[linerange={482-483}]{../c/se.c}
+
+\subsection{M10: Overlap-add}
+The processed frame is windowed again and added to the output buffer; the first 128 samples are
+complete and are returned, and the buffer is shifted by one hop.
+\lstinputlisting[linerange={485-485,490-492}]{../c/se.c}
+
+%=============================================================================== 5
+\section{Implementation}
+
+\subsection{Hardware set-up}
+The board is the TI LCDK6748: a TMS320C6748 floating-point VLIW DSP at 456\,MHz with 256\,KB of
+on-chip L2 memory, and a TLV320AIC3106 audio codec connected through McASP0 (audio) and I2C0
+(control). The laptop plays noisy speech into LINE IN and the output is heard on earphones at
+LINE OUT (Fig.~\ref{fig:hw}).
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[node distance=18mm]
+  \node[blk,minimum width=26mm] (src) {Laptop\\noisy speech};
+  \node[blk,minimum width=26mm,right=of src] (adc) {AIC3106 codec\\ADC, 8\,kHz};
+  \node[blk,minimum width=28mm,right=of adc,fill=cSS!10] (dsp) {TMS320C6748\\enhancer (C code)};
+  \node[blk,minimum width=26mm,below=12mm of dsp] (dac) {AIC3106 codec\\DAC};
+  \node[blk,minimum width=26mm,left=of dac] (hp) {Earphones};
+  \node[blk,minimum width=28mm,above=10mm of dsp,font=\scriptsize] (pc) {Laptop: Code Composer Studio\\XDS100v3 USB emulator};
+  \draw[arr] (src) -- node[lab]{LINE IN} (adc);
+  \draw[arr] (adc) -- node[lab]{McASP} (dsp);
+  \draw[arr] (dsp) -- node[right,font=\scriptsize]{McASP} (dac);
+  \draw[arr] (dac) -- node[lab]{LINE OUT} (hp);
+  \draw[arr,dashed] (pc) -- node[right,font=\scriptsize]{load, debug, mode select} (dsp);
+\end{tikzpicture}
+\caption{Hardware signal path of the live system.}\label{fig:hw}
+\end{figure}
+
+\subsection{Software and real-time structure}
+The code is about 1100 lines of plain C99 in four files (\texttt{se.c}, \texttt{se.h},
+\texttt{lcdk\_audio.c}, \texttt{main.c}) with no DSP library, built with the TI compiler
+\texttt{cl6x} at \texttt{-O3} in Code Composer Studio. Five modes can be switched live: bypass, SS
+only, wavelet only, hybrid and SNR-gated hybrid. While the interrupt routine (M2) fills one
+128-sample buffer, the main loop (M3) processes the other (Fig.~\ref{fig:pingpong}).
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[x=2.7cm,y=0.8cm,font=\small]
+  \foreach \i in {0,...,4} \draw[black!30] (\i,0.3) -- (\i,-3.2);
+  \foreach \i/\l in {0/{$t$},1/{$t{+}16$},2/{$t{+}32$},3/{$t{+}48$},4/{$t{+}64$ ms}} \node[black!60,font=\scriptsize] at (\i,0.55) {\l};
+  \node[anchor=east] at (-0.05,-0.4) {ISR captures};
+  \node[anchor=east] at (-0.05,-1.4) {main loop};
+  \node[anchor=east] at (-0.05,-2.4) {ISR plays};
+  \draw[fill=cSS!25] (0,-0.75) rectangle (1,-0.05) node[midway]{hop $i$ (buffer A)};
+  \draw[fill=cHyb!25] (1,-0.75) rectangle (2,-0.05) node[midway]{hop $i{+}1$ (B)};
+  \draw[fill=cSS!25] (2,-0.75) rectangle (3,-0.05) node[midway]{hop $i{+}2$ (A)};
+  \draw[fill=cSS!50] (1,-1.75) rectangle (1.09,-1.05);
+  \node[anchor=west,font=\scriptsize] at (1.1,-1.4) {process $i$};
+  \draw[fill=cHyb!50] (2,-1.75) rectangle (2.09,-1.05);
+  \node[anchor=west,font=\scriptsize] at (2.1,-1.4) {process $i{+}1$};
+  \draw[fill=cSS!25] (2,-2.75) rectangle (3,-2.05) node[midway]{play hop $i$};
+  \draw[fill=cHyb!25] (3,-2.75) rectangle (4,-2.05) node[midway]{play hop $i{+}1$};
+\end{tikzpicture}
+\caption{Ping-pong buffering. Processing one hop takes about 0.14\,ms of the 16\,ms available.}
+\label{fig:pingpong}
+\end{figure}
+
+\paragraph{Real-time budget.} Each hop must be finished before the next one arrives:
+\begin{equation}
+B=f_{\text{CPU}}\times\frac{M}{f_s}=456\times10^6\times\frac{128}{8000}=7.30\times10^6\ \text{cycles per hop}.
+\end{equation}
+
+
+\subsection{Verification}
+The code was built in three layers, each checked against the previous one: a Python reference of
+every equation $\rightarrow$ the C code on a PC (largest difference $2.4\times10^{-6}$ over all 360
+NOIZEUS files) $\rightarrow$ the same C code on the C6748 (largest difference $10^{-7}$).
+
+\subsection{Problems found on the board}
+\begin{itemize}
+\item \textbf{I2C writes lost:} the second codec register write failed; fixed by waiting for the
+stop bit between writes.
+\item \textbf{Wrong codec framing:} no audio at all; the LCDK needs DSP mode with one 32-bit slot,
+not two-slot I2S.
+\item \textbf{\texttt{printf} halts the audio:} console output stops the CPU, so nothing is printed
+once audio starts; values are read from global variables instead.
+\item \textbf{CPU at 24\,MHz:} the PLL was never set because the target file had no GEL script;
+adding it set the CPU to 456\,MHz.
+\end{itemize}
+
+%=============================================================================== 5
+\section{Results}
+
+\subsection{Speed}
+Cycles were counted with the time-stamp counter on a recorded NOIZEUS sentence (babble, 5\,dB,
+177 hops), once with our code and once with the paper's equations as written.
+
+\begin{table}[H]\centering
+\caption{Cycles per 16\,ms hop on the C6748 at 456\,MHz (median hop; \% of the 7.30\,M budget)}
+\label{tab:cost}
+\begin{tabular}{lrr}\toprule
+Block & Our code & Paper's equations\\\midrule
+Window + FFT & 11.8\,k & 11.6\,k\\
+VAD, noise estimate, subtraction & 7.6\,k & 63.9\,k\\
+Smoothing + IFFT & 19.9\,k & 19.6\,k\\
+Wavelet stage & 23.8\,k & 330.7\,k\\
+Overlap-add & 1.2\,k & 1.5\,k\\\midrule
+SS only, total & 40.4\,k (0.55\,\%) & 96.4\,k (1.32\,\%)\\
+\textbf{Hybrid, total} & \textbf{64.5\,k (0.88\,\%)} & 427.4\,k (5.86\,\%)\\
+SNR-gated hybrid, total & 41.0\,k (0.56\,\%) & 97.0\,k (1.33\,\%)\\\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Delay and memory}
+Delay was measured with a click test on the board: a click injected at the input reaches the output
+\LatDigFr{} samples later in every mode, and the codec adds \LatCodecFr{} samples. In bypass mode the
+click returns at exactly its input amplitude, which confirms perfect reconstruction on the board.
+Memory sizes come from the linker map; everything fits in on-chip L2.
+
+\begin{table}[H]\centering
+\caption{Measured delay (LINE IN to LINE OUT) and memory}\label{tab:latmem}
+\small
+\begin{tabular}{lrr@{\hspace{3em}}lr}\toprule
+Delay part & Samples & ms & Memory (on-chip L2) & KB\\\midrule
+Codec (ADC + DAC filters) & \LatCodecFr & \LatCodecMs & Code & \MemCodeKB\\
+Ping-pong buffering (2 hops) & 256 & 32.00 & Data & \MemDataKB\\
+Overlap-add ($N-M$) & 128 & 16.00 & Stack + heap & \MemStackKB\\
+Smoothing look-ahead (1 hop) & 128 & 16.00 & & \\\midrule
+\textbf{Total} & \textbf{\LatTotalFr} & \textbf{\LatTotalMs} & \textbf{Total (of 256 KB)} & \textbf{\MemTotalKB}\\\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Output quality}
+\paragraph{Test set.} NOIZEUS [2]: IEEE sentences at 8\,kHz with babble, car and street noise at 0, 5,
+10 and 15\,dB SNR. Results are on the 25 held-out sentences: $25\times3\times4=300$ files per method.
+
+\paragraph{Metrics.} \textbf{PESQ} (ITU-T P.862) predicts the quality a listener would report, from
+1 (bad) to 4.5 (excellent). \textbf{STOI} predicts intelligibility, from 0 to 1. Both compare the
+output with the clean sentence. Differences were checked with the paired Wilcoxon signed-rank test.
+
+\begin{table}[H]\centering
+\caption{PESQ and STOI at each input SNR (75 files per cell)}\label{tab:snr}
+\small
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{l cccc c cccc}\toprule
+ & \multicolumn{4}{c}{PESQ (1 to 4.5)} & & \multicolumn{4}{c}{STOI (0 to 1)}\\
+\cmidrule{2-5}\cmidrule{7-10}
+Input SNR & Noisy & SS & Hybrid & Gated & & Noisy & SS & Hybrid & Gated\\\midrule
+0\,dB  & 1.40 & 1.58 & 1.57 & 1.58 & & 0.651 & 0.661 & \textbf{0.667} & \textbf{0.667}\\
+5\,dB  & 1.58 & 1.87 & 1.86 & 1.87 & & 0.762 & 0.777 & 0.779 & 0.778\\
+10\,dB & 1.87 & 2.27 & 2.25 & 2.27 & & 0.865 & 0.873 & 0.871 & 0.873\\
+15\,dB & 2.24 & 2.68 & 2.62 & 2.67 & & 0.927 & 0.924 & 0.916 & 0.924\\\midrule
+\textbf{All} & 1.77 & \textbf{2.10} & 2.07 & \textbf{2.10} & & 0.801 & 0.809 & 0.808 & \textbf{0.810}\\\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\begin{axis}[
+  name=pesq, width=0.46\linewidth, height=4.8cm,
+  xlabel={input SNR (dB)}, ylabel={PESQ}, xtick={0,5,10,15},
+  ymajorgrids, grid style={black!10}, tick label style={font=\small},
+  legend to name=qleg, legend columns=4, legend style={font=\scriptsize}]
+\addplot[cNoisy,thick,mark=o] coordinates {(0,1.40) (5,1.58) (10,1.87) (15,2.24)};
+\addplot[cSS,thick,mark=square*] coordinates {(0,1.58) (5,1.87) (10,2.27) (15,2.68)};
+\addplot[cHyb,thick,mark=triangle*] coordinates {(0,1.57) (5,1.86) (10,2.25) (15,2.62)};
+\addplot[cGate,thick,dashed,mark=diamond*] coordinates {(0,1.58) (5,1.87) (10,2.27) (15,2.67)};
+\legend{Noisy, SS, Hybrid, Gated (ours)}
+\end{axis}
+\begin{axis}[
+  at={(pesq.east)}, anchor=west, xshift=1.9cm, width=0.46\linewidth, height=4.8cm,
+  xlabel={input SNR (dB)}, ylabel={STOI gain over SS},
+  xtick={0,5,10,15}, ymin=-0.010, ymax=0.008,
+  yticklabel style={/pgf/number format/fixed,/pgf/number format/precision=3},
+  scaled y ticks=false, ymajorgrids, grid style={black!10}, tick label style={font=\small}]
+\addplot[black!40] coordinates {(-1,0) (16,0)};
+\addplot[cHyb,thick,mark=triangle*] coordinates {(0,0.006) (5,0.003) (10,-0.002) (15,-0.008)};
+\addplot[cGate,thick,dashed,mark=diamond*] coordinates {(0,0.006) (5,0.001) (10,0.000) (15,0.000)};
+\end{axis}
+\end{tikzpicture}\\[2pt]
+\ref{qleg}
+\caption{Left: PESQ against input SNR. Right: STOI gain of the wavelet stage over SS alone. The
+always-on hybrid gains at 0\,dB and loses at 15\,dB; the gate keeps the gain and removes the loss.}
+\label{fig:quality}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.58\linewidth]{fig_spec.pdf}
+\caption{Spectrograms of test sentence sp06 in 5\,dB babble noise. Spectral subtraction removes most
+of the babble between words.}\label{fig:spec}
+\end{figure}
+
+\subsection{Summary of results}
+\begin{table}[H]\centering
+\caption{Summary of all results}\label{tab:summary}
+\small
+\begin{tabularx}{\linewidth}{>{\raggedright}p{5.6cm}>{\raggedright\arraybackslash}X}\toprule
+Quantity & Result\\\midrule
+Real-time operation & Live LINE IN $\rightarrow$ LINE OUT on the C6748 in all five modes; 22\,736 hops, 0 late\\
+CPU load, hybrid & \CostHybCyc{} cycles per hop $=$ \CostHybPct\,\% of the CPU (worst hop 0.97\,\%)\\
+CPU load, SNR-gated hybrid & 41.0\,k cycles per hop $=$ \CostGatedPct\,\%\\
+Saving from our simplifications & \CostSpeedup$\times$ fewer cycles than the paper's equations, same output\\
+Delay, LINE IN to LINE OUT & \LatTotalMs\,ms (\LatTotalFr{} samples), below the 150\,ms ITU-T G.114 limit\\
+Memory & \MemTotalKB\,KB of the 256\,KB on-chip L2\\
+PESQ, 300 test files & 1.77 (noisy) $\rightarrow$ 2.10 (SS), 2.07 (hybrid), 2.10 (gated)\\
+STOI, 300 test files & 0.801 (noisy) $\rightarrow$ 0.809 (SS), 0.808 (hybrid), 0.810 (gated)\\
+STOI at 0\,dB & $+0.006$ for hybrid and gated over SS ($p<10^{-5}$)\\\bottomrule
+\end{tabularx}
+\end{table}
+
+The main observations are:
+\begin{enumerate}
+\item \textbf{Nearly all of the quality gain comes from spectral subtraction} (PESQ 1.77 $\rightarrow$
+2.10).
+\item \textbf{The wavelet stage helps only at low SNR.} It raises STOI slightly at 0\,dB but lowers
+both PESQ and STOI at 15\,dB, where its thresholds start removing speech.
+\item \textbf{The SNR-gated hybrid keeps the low-SNR gain without the high-SNR loss}, and it costs
+less CPU than the always-on hybrid.
+\item Quality improves much more than intelligibility: listeners hear less noise, but the words are
+not much easier to follow. This is typical of single-microphone enhancers.
+\end{enumerate}
+
+%=============================================================================== 6
+\section{Conclusion}
+The hybrid spectral subtraction + wavelet speech enhancer of [1] now runs live on the TMS320C6748.
+It uses \CostHybPct\,\% of the processor, \MemTotalKB\,KB of memory and has \LatTotalMs\,ms of delay,
+all measured on the board. Exact simplifications of the published equations made it \CostSpeedup{}
+times cheaper with no change in output. Spectral
+subtraction gives most of the improvement; the wavelet stage is worth running only at low SNR, so the
+SNR-gated hybrid is the version we recommend. Possible next steps are a lower-delay version (no
+look-ahead, shorter hop), a fixed-point port, and EDMA transfers in place of the per-sample interrupt.
+
+\section*{References}
+\addcontentsline{toc}{section}{References}
+\footnotesize
+\begin{enumerate}[label={[\arabic*]},leftmargin=2.2em,itemsep=1pt]
+\item Y.~Iqbal \emph{et al.}, ``A hybrid speech enhancement technique based on discrete wavelet
+transform and spectral subtraction,'' \emph{IEEE Access}, vol.~13, pp.~39765--39781, 2025.
+\item Y.~Hu and P.~C.~Loizou, ``Subjective comparison and evaluation of speech enhancement
+algorithms,'' \emph{Speech Communication}, vol.~49, pp.~588--601, 2007.
+\item D.~L.~Donoho, ``De-noising by soft-thresholding,'' \emph{IEEE Trans.\ Inf.\ Theory}, vol.~41,
+no.~3, pp.~613--627, 1995.
+\item R.~Martin, ``Noise power spectral density estimation based on optimal smoothing and minimum
+statistics,'' \emph{IEEE Trans.\ Speech Audio Process.}, vol.~9, no.~5, pp.~504--512, 2001.
+\item S.~F.~Boll, ``Suppression of acoustic noise in speech using spectral subtraction,''
+\emph{IEEE Trans.\ Acoust., Speech, Signal Process.}, vol.~27, no.~2, pp.~113--120, 1979.
+\item Texas Instruments, \emph{TMS320C6748 Fixed- and Floating-Point DSP}, data manual SPRS590, 2017.
+\end{enumerate}
+
+\end{document}
